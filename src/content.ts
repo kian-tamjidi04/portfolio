@@ -21,7 +21,6 @@ export interface CardBase {
 export interface SocialLink {
   platform: string;
   handle: string;
-  description: string;
   href: string;
   icon?: string;
 }
@@ -193,21 +192,18 @@ export const portfolioCards: PortfolioCard[] = [
       {
         platform: 'GitHub',
         handle: '@kian-tamjidi04',
-        description: 'Code, experiments, and archived product prototypes.',
         href: 'https://github.com/kian-tamjidi04',
         icon: './github.svg',
       },
       {
         platform: 'LinkedIn',
         handle: '/in/kian-tamjidi',
-        description: 'Experience highlights and writing about shipping teams.',
         href: 'https://www.linkedin.com/in/kian-tamjidi',
         icon: './linkedin.svg',
       },
       {
         platform: 'Email',
         handle: 'kian.tamjidi2004@gmail.com',
-        description: 'A concise one-page resume with impact-focused metrics.',
         href: 'mailto:kian.tamjidi2004@gmail.com',
       },
     ],
@@ -249,8 +245,8 @@ export const portfolioCards: PortfolioCard[] = [
         dates: 'Jun 2026 - Aug 2026',
         impact: [
           'Designed production-ready components within the ampliFi and NEMO design systems in Figma.',
-          'Developed high-fidelity, data-driven interacRve prototypes using AI-assisted workflows to bridge the gap between Figma designs and frontend implementaRons, improving stakeholder engagement and feedback during usability tesRng.',
-          'Created custom agentic skills to validate UI component compliancy, reducing design QA bottlenecks and accelerating the design - to - development handoff.',
+          'Developed high-fidelity, data-driven interactive prototypes using AI-assisted workflows to bridge the gap between Figma designs and frontend implementations, improving stakeholder engagement and feedback during usability testing.',
+          'Created custom agentic skills to validate UI component compliance, reducing design QA bottlenecks and accelerating the design-to-development handoff.',
         ],
         skills: [
           { name: 'Figma', primary: true },
@@ -266,7 +262,7 @@ export const portfolioCards: PortfolioCard[] = [
         ],
         isRecent: false,
         logo: './UBS.svg',
-        groupSubtitle: 'GOTO Technology Placement Program',
+        groupSubtitle: 'GOTO Technology Placement Programme',
         groupDates: 'Jun 2025 - Aug 2026',
         division: 'Group Finance Technology',
       },
@@ -303,7 +299,7 @@ export const portfolioCards: PortfolioCard[] = [
           "Delivered a strategic presentation, emulating the role of a product manager, aiming to increase an app's paid subscriber count by 20%.",
           'Selected in the top 1% of 2,500+ attendees at IEUK for an exclusive BT Group event in recognition of outstanding contribution across workshops spanning data science and software engineering.',
         ],
-        skills: [{ name: 'MS Powerpoint', primary: true }, { name: 'Collaboration' }, { name: 'Communication' }, { name: 'Research' }],
+        skills: [{ name: 'MS PowerPoint', primary: true }, { name: 'Collaboration' }, { name: 'Communication' }, { name: 'Research' }],
         isRecent: false,
         logo: './bright_network.svg',
       },
@@ -359,7 +355,7 @@ export const portfolioCards: PortfolioCard[] = [
         name: 'Building with the Claude API',
         issuer: 'Anthropic',
         date: 'May 2026',
-        takeaway: 'Developed skills in RAG, workflows and agentic system design patterns, coding directly with Anthropic and Python SDKs to apply streaming, prompt caching and MCP client/servers.',
+        takeaway: 'Developed skills in RAG, workflows and agentic system design patterns, coding directly with the Anthropic Python SDK to apply streaming, prompt caching and MCP clients/servers.',
         icon: './anthopic.svg',
         href: 'https://verify.skilljar.com/c/7va2hyn27pbc',
       },
@@ -400,11 +396,11 @@ export const portfolioCards: PortfolioCard[] = [
       },
       {
         label: 'Design',
-        items: ['Figma', 'Prototyping', 'Design Systems', 'Wireframing', 'User-centered design', 'User Experience'],
+        items: ['Figma', 'Prototyping', 'Design Systems', 'Wireframing', 'User-centred design', 'User Experience'],
       },
       {
         label: 'AI Tools',
-        items: ['OpenAI API', 'Figma MCP', 'Claude', 'Cursor', 'Github Copilot', 'Figma Make'],
+        items: ['OpenAI API', 'Figma MCP', 'Claude', 'Cursor', 'GitHub Copilot', 'Figma Make'],
       },
       {
         label: 'Dev Tools',
@@ -423,11 +419,11 @@ export const portfolioCards: PortfolioCard[] = [
         id: 'project-02',
         title: 'Traffic Junction Simulator',
         summary: [
-          'Led a group of 6 students as project manager to execute a full stack junction modelling application, based on a brief from Dorset Software.',
+          'Led a group of 6 students as project manager to execute a full-stack junction modelling application, based on a brief from Dorset Software.',
           'Designed the UI using paper prototyping and iteratively improved the UI with the frontend subteam.',
           'Oversaw project management using a kanban methodology, achieving an overall first for the project.',
         ],
-        stack: [{ name: 'React', primary: true }, { name: 'Java', primary: true }, { name: 'Springboot', primary: true }, { name: 'Version Control', primary: true }, { name: 'Test Driven Development', primary: true }, { name: 'Project Management' }, { name: 'Leadership' }, { name: 'Kanban' }, { name: 'Gantt Charts' },],
+        stack: [{ name: 'React', primary: true }, { name: 'Java', primary: true }, { name: 'Spring Boot', primary: true }, { name: 'Version Control', primary: true }, { name: 'Test-Driven Development', primary: true }, { name: 'Project Management' }, { name: 'Leadership' }, { name: 'Kanban' }, { name: 'Gantt Charts' },],
         challenges: [
           'The main challenge was non-technical - keeping six people aligned when priorities and working styles clashed.',
           'I had to learn quickly how to have direct conversations about progress without killing team morale and momentum.',
@@ -439,7 +435,7 @@ export const portfolioCards: PortfolioCard[] = [
         id: 'project-03',
         title: 'Intrusion Detection System',
         summary: [
-          'Engineered a multithreaded packet sniffing system in C to analyze network traffic.',
+          'Engineered a multithreaded packet sniffing system in C to analyse network traffic.',
           'Ensured strict memory safety by utilising Valgrind to verify zero memory leaks upon execution.',
           'Added mutex locks to prevent race conditions and deadlocks.',
         ],
@@ -538,7 +534,7 @@ export const portfolioCards: PortfolioCard[] = [
         stack: [{ name: 'JavaCC', primary: true }, { name: 'Parser', primary: true }, { name: 'Semantic Analysis', primary: true }, { name: 'Exception Handling', primary: true }, { name: 'Time Management' }],
         challenges: [
           'This coursework was placed at the end of Year 2 Term 2, when I also had 2 other difficult module courseworks to complete.',
-          'In order to excel, I had to effectively manage my time and optimise my learning, seeking advise from older students which was invaluable.',
+          'In order to excel, I had to effectively manage my time and optimise my learning, seeking advice from older students which was invaluable.',
         ],
         grade: '83%'
       },
