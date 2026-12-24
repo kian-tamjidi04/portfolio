@@ -1,7 +1,9 @@
 /** How dark the room is, from 0 to 1. The scene works it out on every frame, and the lights follow. */
 export interface Mood {
-  /** Around an open folder. */
+  /** Around the card or an open folder. */
   dark: number;
+  /** Which of them the spotlight is for. */
+  lit: 'card' | 'folder';
   /** Around something that the pointer is on. */
   hush: number;
 }

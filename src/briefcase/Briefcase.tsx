@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useRef } from 'react';
 import type { ComponentRef } from 'react';
 import { OrbitControls, useAnimations, useGLTF } from '@react-three/drei';
-import { useFrame } from '@react-three/fiber';
+import { useFrame, useThree } from '@react-three/fiber';
 import type { ThreeEvent } from '@react-three/fiber';
-import { LoopOnce, MathUtils, Spherical, Vector3 } from 'three';
-import type { Object3D, PerspectiveCamera } from 'three';
+import { Euler, LoopOnce, MathUtils, Matrix4, Quaternion, Raycaster, Spherical, Vector2, Vector3 } from 'three';
+import type { Camera, Object3D, PerspectiveCamera } from 'three';
 import { CardLinks } from './CardLinks';
 import data from './animations.json';
 import { FolderPages } from './FolderPages';
@@ -48,8 +48,10 @@ const SPREAD = { width: 0.67, height: 0.31 };
  * a folder would cover the labels behind it, which a pointer coming from below is trying to reach.
  */
 const LIFT = { folder: 0.0035, card: 0.016 };
-/** When the light changes, in seconds from the start of a folder's clip: as its cover swings. */
-const DIM = [1.0, 1.95];
+/** How far the card leans away from a pointer at its edge, in radians. */
+const TILT = MathUtils.degToRad(4);
+/** When the light changes, in seconds from the start of a clip: as a folder's cover swings, or the card rises. */
+const DIM = { folder: [1.0, 1.95], card: [0.5, 1.4] };
 const BRIGHTEN = [0, 0.7];
 
 interface BriefcaseProps {
@@ -98,27 +100,50 @@ export function Briefcase({
     return () => mixer.removeEventListener('finished', onDone);
   }, [move, actions, mixer, reducedMotion, onDone]);
 
+  // Where the pointer is on the screen, or null for a finger, which can't hover. The canvas's own events
+  // won't do, as they stop over the card's links.
+  const pointer = useRef<{ x: number; y: number } | null>(null);
+  const invalidate = useThree((three) => three.invalidate);
+  useEffect(() => {
+    const track = (e: PointerEvent) => {
+      if (e.buttons) return; // the card follows hovering, not dragging
+      pointer.current = e.type === 'pointerleave' || e.pointerType === 'touch' ? null : { x: e.clientX, y: e.clientY };
+      if (state === 'card') invalidate();
+    };
+    const page = document.documentElement;
+    page.addEventListener('pointermove', track);
+    page.addEventListener('pointerleave', track);
+    return () => {
+      page.removeEventListener('pointermove', track);
+      page.removeEventListener('pointerleave', track);
+    };
+  }, [state, invalidate]);
+
   const hush = useRef(0);
+  // Where on the card it leans towards, from -1 to 1 each way
+  const lean = useRef({ x: 0, y: 0 });
   // How far each thing is lifted for the pointer, from 0 to 1
   const lifts = useRef(Object.fromEntries(SLOTS.map((slot) => [slot, 0])) as Record<Slot, number>);
   // Lifts what the pointer is on, keeps an opening folder centred, and sets how dark the room is
-  useFrame(({ invalidate }, sinceLast) => {
+  useFrame(({ camera, gl, invalidate }, sinceLast) => {
     const delta = Math.min(sinceLast, 0.05); // the first frame after a rest would jump
     const up = state === 'open' && !move ? hovered : null;
     let settling = false;
-    const ease = (from: number, to: number) => {
+    const ease = (from: number, to: number, speed = 11) => {
       if (reducedMotion || Math.abs(to - from) < 0.002) return to;
       settling = true;
-      return MathUtils.damp(from, to, 11, delta);
+      return MathUtils.damp(from, to, speed, delta);
     };
 
     hush.current = ease(hush.current, up ? 1 : 0);
     let dark = 0;
     const time = move ? actions[move.clip]!.time : 0;
-    if (reading && state === reading) dark = move ? MathUtils.smoothstep(time, DIM[0], DIM[1]) : 1;
-    else if (reading) dark = 1 - MathUtils.smoothstep(time, BRIGHTEN[0], BRIGHTEN[1]);
+    const out = reading ?? (state === 'card' || move?.clip === 'card_hide' ? 'card' : null);
+    const lit = out === 'card' ? 'card' : 'folder';
+    if (out && state === out) dark = move ? MathUtils.smoothstep(time, DIM[lit][0], DIM[lit][1]) : 1;
+    else if (out) dark = 1 - MathUtils.smoothstep(time, BRIGHTEN[0], BRIGHTEN[1]);
 
-    onMood({ dark, hush: hush.current });
+    onMood({ dark, lit, hush: hush.current });
 
     for (const slot of SLOTS) {
       const part = parts[slot];
@@ -127,10 +152,31 @@ export function Briefcase({
         // The cover swings out to the left, so the folder moves right by half as much
         const swung = 1 - part.hinge.quaternion.w ** 2;
         part.nudge.position.set(-part.hinge.position.x * swung, 0, lift * LIFT.folder);
-      } else part.nudge.position.setX(lift * LIFT.card);
+      } else part.nudge.position.set(lift * LIFT.card, 0, 0);
       // Makes up for the light that the rest of the case loses
       const glow = 1 + lift * (1 / (1 - HUSH * hush.current) - 1);
       for (const { material, color } of part.materials) material.color.copy(color).multiplyScalar(glow);
+    }
+
+    const { nudge } = parts.card;
+    const face = scene.getObjectByName(data.card.anchor)!;
+    // Measured against the card lying flat, so that leaning can't move it out from under the pointer
+    nudge.quaternion.identity();
+    face.updateWorldMatrix(true, false);
+    const over =
+      state === 'card' && !move && !reducedMotion && pointer.current
+        ? pointOnCard(pointer.current, gl.domElement, camera, face)
+        : null;
+    lean.current.x = ease(lean.current.x, over?.x ?? 0, 6);
+    lean.current.y = ease(lean.current.y, over?.y ?? 0, 6);
+    if (lean.current.x || lean.current.y) {
+      // Turns about the card's own middle and axes, which are not those of the group around it
+      tilt.setFromEuler(euler.set(-lean.current.y * TILT, lean.current.x * TILT, 0));
+      middle.setFromMatrixPosition(face.matrixWorld);
+      nudge.worldToLocal(middle);
+      axes.setFromRotationMatrix(relative.copy(nudge.matrixWorld).invert().multiply(face.matrixWorld));
+      nudge.quaternion.copy(axes).multiply(tilt).multiply(axes.invert());
+      nudge.position.add(middle).sub(middle.applyQuaternion(nudge.quaternion));
     }
     if (settling) invalidate();
   });
@@ -196,12 +242,14 @@ export function Briefcase({
         onClick={(e: ThreeEvent<MouseEvent>) => {
           e.stopPropagation();
           if (e.delta > 4) return; // the end of a drag
+          if (state === 'card' && isCard(e.object)) return; // it only answers to hovering
           const pick = reading ? 'case' : partOf(e.object);
           if (pick) onPick(pick);
         }}
         onPointerMove={(e: ThreeEvent<PointerEvent>) => {
           e.stopPropagation();
-          const pick = e.buttons ? null : partOf(e.object); // not while dragging
+          const idle = e.buttons || (state === 'card' && isCard(e.object)); // not while dragging
+          const pick = idle ? null : partOf(e.object);
           document.body.style.cursor = pick ? 'pointer' : '';
           onHover(pick === 'case' ? null : pick);
         }}
@@ -214,7 +262,7 @@ export function Briefcase({
       {state === 'card' && !move && <CardLinks scene={scene} />}
       <OrbitControls
         ref={controls}
-        enabled={!move && !reading}
+        enabled={!move && !reading && state !== 'card'}
         // Dragging takes over from a reset
         onStart={() => (resetsDone.current = resets)}
         zoomToCursor
@@ -231,6 +279,35 @@ const aim = new Vector3();
 const offset = new Vector3();
 const from = new Spherical();
 const to = new Spherical();
+
+const tilt = new Quaternion();
+const axes = new Quaternion();
+const euler = new Euler();
+const middle = new Vector3();
+const relative = new Matrix4();
+const ray = new Raycaster();
+const toCard = new Matrix4();
+const [CARD_WIDTH, CARD_HEIGHT] = data.card.size_m;
+
+/** Where the pointer falls on the card, from -1 to 1 each way, or null if it is off it. */
+function pointOnCard(at: { x: number; y: number }, canvas: HTMLElement, camera: Camera, face: Object3D) {
+  const box = canvas.getBoundingClientRect();
+  ray.setFromCamera(
+    new Vector2(((at.x - box.left) / box.width) * 2 - 1, 1 - ((at.y - box.top) / box.height) * 2),
+    camera,
+  );
+  // In the card's own space, its face is the plane where z is 0
+  const { origin, direction } = ray.ray.applyMatrix4(toCard.copy(face.matrixWorld).invert());
+  const distance = -origin.z / direction.z;
+  const x = (origin.x + direction.x * distance) / (CARD_WIDTH / 2);
+  const y = (origin.y + direction.y * distance) / (CARD_HEIGHT / 2);
+  return Math.abs(x) <= 1 && Math.abs(y) <= 1 ? { x, y } : null;
+}
+
+/** Whether a mesh is the business card itself, and not its pocket. */
+function isCard(object: Object3D | null): boolean {
+  return !!object && (object.name === 'business_card' || isCard(object.parent));
+}
 
 /** What a clicked mesh belongs to, or null for decoration. */
 function partOf(object: Object3D | null): Pick | null {

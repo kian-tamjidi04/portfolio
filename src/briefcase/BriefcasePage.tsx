@@ -23,7 +23,7 @@ export function BriefcasePage() {
   const [hovered, setHovered] = useState<Slot | null>(null);
   const [resets, setResets] = useState(0);
   const [ready, setReady] = useState(false);
-  const mood = useRef<Mood>({ dark: 0, hush: 0 });
+  const mood = useRef<Mood>({ dark: 0, lit: 'folder', hush: 0 });
   const backdrop = useRef<HTMLDivElement>(null);
   const setMood = useCallback((now: Mood) => {
     mood.current = now;
@@ -93,7 +93,7 @@ export function BriefcasePage() {
   });
 
   return (
-    <div className={`briefcase${out ? ' briefcase-dark' : ''}`}>
+    <div className={`briefcase${out ? ' briefcase-dark' : state === 'card' ? ' briefcase-dark briefcase-card' : ''}`}>
       <div ref={backdrop} className="briefcase-backdrop" />
       <h1>{name}</h1>
       <main className="briefcase-stage">
@@ -103,7 +103,7 @@ export function BriefcasePage() {
           shadows="percentage"
           dpr={[1, 2]}
           camera={{ fov: 27, near: 0.05, far: 20 }}
-          onPointerMissed={() => out && pick('case')}
+          onPointerMissed={() => (out || state === 'card') && pick('case')}
           gl={{ toneMapping: NeutralToneMapping }}
         >
           <Reflections />
