@@ -7,8 +7,10 @@ import type { Object3D } from 'three';
 import data from './animations.json';
 import type { Section } from './pages';
 
-/** Shut, open, or open with that section's folder out. */
-export type State = 'shut' | 'open' | Section;
+/** Shut, open, or open with the business card or that section's folder out. */
+export type State = 'shut' | 'open' | 'card' | Section;
+/** What a click can land on. Loose things in the case are only decoration. */
+export type Pick = 'case' | 'card' | Section;
 /** A change of state: which clip plays, and which one it undoes. */
 export interface Move {
   clip: string;
@@ -23,11 +25,12 @@ export interface Move {
  */
 const MODEL = `${import.meta.env.BASE_URL}models/briefcase.glb`;
 
-/** Left out for now: the business card and the loose things in the case. */
-const LEFT_OUT = /^(business_card$|(notebook|glasses|pencil|pen|eye|key|clover|duck)(_|$))/;
+/** Loose things, which clicks pass over. */
+const DECORATION = /^(notebook|glasses|pencil|pen|eye|key|clover|duck)(_|$)/;
 
 function shotFor(state: State) {
   if (state === 'shut') return data.cameras.case_shut;
+  if (state === 'card') return data.cameras.card;
   return state === 'open' ? data.cameras.case_open : data.cameras.folder;
 }
 
@@ -36,7 +39,7 @@ interface BriefcaseProps {
   /** The move being played, or null at rest. */
   move: Move | null;
   reducedMotion: boolean;
-  onPick: (pick: 'case' | Section) => void;
+  onPick: (pick: Pick) => void;
   onDone: () => void;
 }
 
@@ -44,13 +47,9 @@ export function Briefcase({ state, move, reducedMotion, onPick, onDone }: Briefc
   const gltf = useGLTF(MODEL);
   const scene = useMemo(() => {
     const copy = gltf.scene.clone(true);
-    const leftOut: Object3D[] = [];
     copy.traverse((o) => {
       if (o instanceof Mesh) o.castShadow = o.receiveShadow = true;
-      if (LEFT_OUT.test(o.name)) leftOut.push(o);
     });
-    // Taken out rather than hidden, since hidden meshes still catch clicks
-    leftOut.forEach((o) => o.removeFromParent());
     return copy;
   }, [gltf]);
   const { actions, mixer } = useAnimations(gltf.animations, scene);
@@ -87,7 +86,8 @@ export function Briefcase({ state, move, reducedMotion, onPick, onDone }: Briefc
       object={scene}
       onClick={(e: ThreeEvent<MouseEvent>) => {
         e.stopPropagation();
-        onPick(partOf(e.object));
+        const pick = partOf(e.object);
+        if (pick) onPick(pick);
       }}
       onPointerOver={() => (document.body.style.cursor = 'pointer')}
       onPointerOut={() => (document.body.style.cursor = '')}
@@ -98,9 +98,11 @@ export function Briefcase({ state, move, reducedMotion, onPick, onDone }: Briefc
 const goal = new Vector3();
 const aim = new Vector3();
 
-/** The folder that a clicked mesh belongs to, or the case. */
-function partOf(object: Object3D | null): 'case' | Section {
+/** What a clicked mesh belongs to, or null for decoration. */
+function partOf(object: Object3D | null): Pick | null {
   if (!object) return 'case';
+  if (DECORATION.test(object.name)) return null;
+  if (object.name === 'business_card') return 'card';
   const folder = object.name.match(/^(.+)_folder$/);
   return folder ? (folder[1] as Section) : partOf(object.parent);
 }

@@ -4,7 +4,7 @@ import { AnimatePresence, MotionConfig, useReducedMotion } from 'framer-motion';
 import { NeutralToneMapping, PMREMGenerator } from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { Briefcase } from './Briefcase';
-import type { Move, State } from './Briefcase';
+import type { Move, Pick, State } from './Briefcase';
 import { FolderPages } from './FolderPages';
 import { SECTIONS, folders, links, name } from './pages';
 import type { Section } from './pages';
@@ -41,16 +41,18 @@ export function BriefcasePage() {
     setState(next);
     setMove({ clip, undoes });
   };
-  const pick = (what: 'case' | Section) => {
+  const pick = (what: Pick) => {
     if (move) return; // clicks are ignored while something is moving
     if (state === 'shut') go('open', 'open_case', 'close_case');
+    else if (state === 'card') go('open', 'card_hide', 'card_show');
     else if (state !== 'open') {
       setLast(state);
       go('open', `${state}_return`, `${state}_open`); // any click puts it back
     } else if (what === 'case') go('shut', 'close_case', 'open_case');
+    else if (what === 'card') go('card', 'card_show', 'card_hide');
     else go(what, `${what}_open`, `${what}_return`);
   };
-  const out = state === 'shut' || state === 'open' ? null : state;
+  const out = state === 'shut' || state === 'open' || state === 'card' ? null : state;
 
   return (
     <MotionConfig reducedMotion="user">
@@ -117,7 +119,13 @@ export function BriefcasePage() {
         {ready && (
           <div className={`briefcase-controls${out ? ' briefcase-controls-reading' : ''}`}>
             <button type="button" aria-disabled={move !== null} onClick={() => pick('case')}>
-              {out ? `Put ${folders[out].tab} back` : state === 'shut' ? 'Open the case' : 'Close the case'}
+              {out
+                ? `Put ${folders[out].tab} back`
+                : state === 'card'
+                  ? 'Put the card back'
+                  : state === 'shut'
+                    ? 'Open the case'
+                    : 'Close the case'}
             </button>
             {state === 'open' &&
               SECTIONS.map((section) => (
@@ -131,6 +139,11 @@ export function BriefcasePage() {
                   {folders[section].tab}
                 </button>
               ))}
+            {state === 'open' && (
+              <button type="button" aria-disabled={move !== null} onClick={() => pick('card')}>
+                Business card
+              </button>
+            )}
           </div>
         )}
       </div>
