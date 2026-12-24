@@ -3,7 +3,7 @@ import type { ComponentRef } from 'react';
 import { OrbitControls, useAnimations, useGLTF } from '@react-three/drei';
 import { useFrame, useThree } from '@react-three/fiber';
 import type { ThreeEvent } from '@react-three/fiber';
-import { Euler, LoopOnce, MathUtils, Matrix4, Quaternion, Raycaster, Spherical, Vector2, Vector3 } from 'three';
+import { Box3, Euler, LoopOnce, MathUtils, Matrix4, Quaternion, Raycaster, Spherical, Vector2, Vector3 } from 'three';
 import type { Camera, Object3D, PerspectiveCamera } from 'three';
 import { CardLinks } from './CardLinks';
 import data from './animations.json';
@@ -53,6 +53,24 @@ const TILT = MathUtils.degToRad(4);
 /** When the light changes, in seconds from the start of a clip: as a folder's cover swings, or the card rises. */
 const DIM = { folder: [1.0, 1.95], card: [0.5, 1.4] };
 const BRIGHTEN = [0, 0.7];
+
+/**
+ * How far the visitor can take the view, in metres and radians. The camera turns around a point that dragging
+ * and zooming move, so that point is kept in a box around the case. The camera is always above it, and so
+ * always above the table.
+ */
+const BOUNDS = {
+  box: new Box3(new Vector3(-0.16, 0.04, -0.12), new Vector3(0.16, 0.24, 0.14)),
+  nearest: 0.45,
+  furthest: 1.9,
+  lowest: MathUtils.degToRad(80),
+};
+
+/**
+ * How far around the case the view can turn from the front, each way, in radians. Shut, that is just past side-on.
+ * Open, it is a little less, as the lid would hide the folders from behind.
+ */
+const TURN = { shut: MathUtils.degToRad(100), open: MathUtils.degToRad(80) };
 
 interface BriefcaseProps {
   state: State;
@@ -181,6 +199,8 @@ export function Briefcase({
     if (settling) invalidate();
   });
 
+  const turn = state === 'shut' ? TURN.shut : TURN.open;
+  const aspect = useThree(({ size }) => size.width / size.height);
   // Holds what the camera looks at, which dragging then turns around
   const controls = useRef<ComponentRef<typeof OrbitControls>>(null);
   useEffect(() => {
@@ -197,9 +217,17 @@ export function Briefcase({
     const delta = Math.min(sinceLast, 0.05);
     const view = `${state} ${size.width}x${size.height}`;
     const resetting = !move && settled.current === view && resetsDone.current !== resets;
-    if (!controls.current || (!move && !resetting && settled.current === view)) return;
+    if (!controls.current) return;
+    if (!move && !resetting && settled.current === view) {
+      if (!controls.current.enabled) return;
+      // Moves the camera along with what it looks at, so that the view stops at the edge without turning
+      const { target } = controls.current;
+      BOUNDS.box.clampPoint(target, aim);
+      camera.position.add(offset.subVectors(aim, target));
+      target.copy(aim);
+      return;
+    }
     settled.current = move ? '' : view;
-    const aspect = size.width / size.height;
     if (state === 'shut' || state === 'open' || state === 'card') {
       const shot = SHOTS[state];
       aim.fromArray(shot.target);
@@ -207,7 +235,7 @@ export function Briefcase({
       goal
         .fromArray(shot.position)
         .sub(aim)
-        .multiplyScalar(Math.max(1, 1.25 / aspect));
+        .multiplyScalar(standBack(aspect));
     } else {
       // Square on to the folder, and in line with the middle of the case
       const page = scene.getObjectByName(`${state}_page_anchor`)!;
@@ -266,13 +294,18 @@ export function Briefcase({
         // Dragging takes over from a reset
         onStart={() => (resetsDone.current = resets)}
         zoomToCursor
-        minDistance={0.25}
-        maxDistance={2.5}
-        maxPolarAngle={Math.PI / 2 - 0.03}
+        minDistance={BOUNDS.nearest}
+        maxDistance={BOUNDS.furthest * standBack(aspect)}
+        maxPolarAngle={BOUNDS.lowest}
+        minAzimuthAngle={-turn}
+        maxAzimuthAngle={turn}
       />
     </>
   );
 }
+
+/** How many times further away the camera goes to fit the case on a narrow screen. */
+const standBack = (aspect: number) => Math.max(1, 1.25 / aspect);
 
 const goal = new Vector3();
 const aim = new Vector3();

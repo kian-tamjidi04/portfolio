@@ -12,6 +12,7 @@ import { Reflections } from './Reflections';
 import { SLOTS } from './rig';
 import type { Slot } from './rig';
 import { SideMenu } from './SideMenu';
+import { Table } from './Table';
 
 export function BriefcasePage() {
   const [state, setState] = useState<State>('shut');
@@ -108,10 +109,7 @@ export function BriefcasePage() {
           gl={{ toneMapping: NeutralToneMapping }}
         >
           <Reflections />
-          <mesh rotation-x={-Math.PI / 2} receiveShadow>
-            <planeGeometry args={[8, 8]} />
-            <shadowMaterial color="#1b0f06" opacity={0.2} />
-          </mesh>
+          <Table />
           <Suspense fallback={null}>
             <Briefcase
               state={state}

@@ -3,6 +3,7 @@
 /* Tokens from the folder designs' handoff */
 :root {
   --lining: #dcc8a4;
+  --haze: #ece5d8;
   --leather: #6e3a1c;
   --stitching: #d3a266;
   --paper: #fbf5e6;
@@ -70,6 +71,8 @@ body:has(.briefcase-dark) {
   height: 100dvh;
   /* Not hidden, which would still scroll when something at the edge is focused */
   overflow: clip;
+  /* What the table fades into */
+  background: var(--haze);
 }
 
 /* The room going dark, which fades with the lights themselves */
