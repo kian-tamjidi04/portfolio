@@ -35,8 +35,8 @@ function Reflections() {
 export function BriefcasePage() {
   const [state, setState] = useState<State>('shut');
   const [move, setMove] = useState<Move | null>(null);
-  // What to take out once the current move is over, for the menu's shortcuts
-  const [next, setNext] = useState<Slot | null>(null);
+  // What to do once the current move is over: shut the case, or take something out
+  const [next, setNext] = useState<Slot | 'shut' | null>(null);
   // What was last put back, whose place in the menu takes the focus again
   const [last, setLast] = useState<Slot | null>(null);
   const [hovered, setHovered] = useState<Slot | null>(null);
@@ -55,9 +55,10 @@ export function BriefcasePage() {
     setMove({ clip, undoes });
     setHovered(null);
   }, []);
-  const takeOut = useCallback(
-    (slot: Slot) => {
-      if (slot === 'card') go('card', 'card_show', 'card_hide');
+  const begin = useCallback(
+    (slot: Slot | 'shut') => {
+      if (slot === 'shut') go('shut', 'close_case', 'open_case');
+      else if (slot === 'card') go('card', 'card_show', 'card_hide');
       else go(slot, `${slot}_open`, `${slot}_return`);
     },
     [go],
@@ -65,8 +66,8 @@ export function BriefcasePage() {
   const done = useCallback(() => {
     setMove(null);
     setNext(null);
-    if (next) takeOut(next);
-  }, [next, takeOut]);
+    if (next) begin(next);
+  }, [next, begin]);
 
   const pick = (what: Pick) => {
     if (move) return; // clicks are ignored while something is moving
@@ -76,15 +77,21 @@ export function BriefcasePage() {
       setLast(state);
       if (state === 'card') go('open', 'card_hide', 'card_show');
       else go('open', `${state}_return`, `${state}_open`);
-    } else if (what === 'case') go('shut', 'close_case', 'open_case');
-    else takeOut(what);
+    } else begin(what === 'case' ? 'shut' : what);
   };
   /** Takes something out from the menu, opening the case or putting the card back first. */
   const visit = (slot: Slot) => {
     if (move) return;
-    if (state === 'open') return takeOut(slot);
+    if (state === 'open') return begin(slot);
     pick('case');
     if (state !== slot) setNext(slot);
+  };
+
+  /** Shuts the case, putting back what is out first, or opens it. */
+  const openOrShut = () => {
+    if (move) return;
+    pick('case');
+    if (state !== 'shut' && state !== 'open') setNext('shut');
   };
 
   const out = state === 'shut' || state === 'open' || state === 'card' ? null : state;
@@ -93,8 +100,10 @@ export function BriefcasePage() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && (out || state === 'card')) pick('case');
-      const plain = !e.metaKey && !e.ctrlKey && !e.altKey;
-      if (e.key.toLowerCase() === 'r' && plain && !e.repeat && !out && !move) setResets((n) => n + 1);
+      if (e.metaKey || e.ctrlKey || e.altKey || e.repeat || move) return;
+      const key = e.key.toLowerCase();
+      if (key === 'r' && !out) setResets((n) => n + 1);
+      if (key === (state === 'shut' ? 'o' : 'c')) openOrShut();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -140,20 +149,16 @@ export function BriefcasePage() {
       </main>
       {ready && (
         <>
-          <button
-            type="button"
-            className="briefcase-key-button"
-            aria-disabled={move !== null}
-            onClick={() => pick('case')}
-          >
-            {out
-              ? `Put ${folders[out].tab} back`
-              : state === 'card'
-                ? 'Put the card back'
-                : state === 'shut'
-                  ? 'Open the case'
-                  : 'Close the case'}
-          </button>
+          {state !== 'shut' && state !== 'open' && (
+            <button
+              type="button"
+              className="briefcase-key-button"
+              aria-disabled={move !== null}
+              onClick={() => pick('case')}
+            >
+              {out ? `Put ${folders[out].tab} back` : 'Put the card back'}
+            </button>
+          )}
           {!out && (
             <>
               <SideMenu
@@ -163,15 +168,24 @@ export function BriefcasePage() {
                 onHover={setHovered}
                 onVisit={visit}
               />
-              <button
-                type="button"
-                className="briefcase-reset"
-                aria-keyshortcuts="R"
-                aria-disabled={move !== null}
-                onClick={() => !move && setResets((n) => n + 1)}
-              >
-                Reset view <kbd>R</kbd>
-              </button>
+              <div className="briefcase-buttons">
+                <button
+                  type="button"
+                  aria-keyshortcuts={state === 'shut' ? 'O' : 'C'}
+                  aria-disabled={move !== null}
+                  onClick={openOrShut}
+                >
+                  {state === 'shut' ? 'Open' : 'Close'} briefcase <kbd>{state === 'shut' ? 'O' : 'C'}</kbd>
+                </button>
+                <button
+                  type="button"
+                  aria-keyshortcuts="R"
+                  aria-disabled={move !== null}
+                  onClick={() => !move && setResets((n) => n + 1)}
+                >
+                  Reset view <kbd>R</kbd>
+                </button>
+              </div>
             </>
           )}
         </>

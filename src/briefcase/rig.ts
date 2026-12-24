@@ -1,4 +1,4 @@
-import { Color, Group, Mesh, MeshStandardMaterial } from 'three';
+import { Color, Float32BufferAttribute, Group, Mesh, MeshStandardMaterial } from 'three';
 import type { Material, Object3D } from 'three';
 import { SECTIONS } from './pages';
 import type { Section } from './pages';
@@ -16,6 +16,11 @@ export interface Part {
 }
 
 const PAPER = 'card_fbf5e6';
+const LETTERING = 'card_3b2115';
+
+/** Folder tabs are this much taller than in the model, from where they leave the folder, in metres. */
+const TALLER = 1.15;
+const TAB_FOOT = 0.2235;
 
 /** Copies the model and readies it for the scene. */
 export function rig(model: Object3D) {
@@ -26,6 +31,7 @@ export function rig(model: Object3D) {
     // Marks that stand in for writing on the paper, where the real pages go
     if (o.material.name !== PAPER && /_page(_|$)/.test(o.parent!.name + o.name)) o.visible = false;
   });
+  for (const section of SECTIONS) raiseTab(scene.getObjectByName(section)!);
   const pocket = splitCardPocket(scene.getObjectByName('small_pockets')!);
 
   const parts = Object.fromEntries(
@@ -45,6 +51,24 @@ export function rig(model: Object3D) {
     }),
   ) as Record<Slot, Part>;
   return { scene, parts };
+}
+
+/** Makes a folder's tab and label taller. The lettering keeps its shape, in the middle of the label. */
+function raiseTab(back: Object3D) {
+  const raise = (z: number) => (z > TAB_FOOT ? TAB_FOOT + (z - TAB_FOOT) * TALLER : z);
+  back.traverse((o) => {
+    if (!(o instanceof Mesh)) return;
+    const from = o.geometry.attributes.position;
+    const at = Array.from({ length: from.count }, (_, i) => from.getZ(i) * back.scale.z + back.position.z);
+    const middle = (Math.min(...at) + Math.max(...at)) / 2;
+    const points = at.flatMap((z, i) => {
+      const raised = o.material.name === LETTERING ? z + raise(middle) - middle : raise(z);
+      return [from.getX(i), from.getY(i), (raised - back.position.z) / back.scale.z];
+    });
+    o.geometry = o.geometry.clone().setAttribute('position', new Float32BufferAttribute(points, 3));
+    o.geometry.computeBoundingBox();
+    o.geometry.computeBoundingSphere();
+  });
 }
 
 /** The card's pocket and the pen holder are one part in the model. Moves the pocket to its own group. */

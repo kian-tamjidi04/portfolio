@@ -1,4 +1,3 @@
-import type { CSSProperties } from 'react';
 import { skills } from './pages';
 
 /** The strips in fan order: the category in content.ts, a name short enough for a strip, and colours. */
@@ -62,19 +61,21 @@ export function SkillsSheet({ at, turned }: { at: number; turned: boolean }) {
   const now = STRIPS[at];
   return (
     <article key={now.label} className={`folder-sheet${turned ? ' folder-turned' : ''}`}>
-      <h2>{now.label}</h2>
-      <p className="folder-place">{skills.intro}</p>
-      <ul
-        className="folder-chips"
-        style={{ gridTemplateColumns: `repeat(${now.items.length > 6 ? 4 : 3}, minmax(0, 1fr))` }}
-      >
-        {now.items.map((item, i) => (
-          <li key={item} style={{ '--i': i } as CSSProperties}>
-            <span aria-hidden="true" style={{ background: shade(now.color, i, now.items.length) }} />
-            <p>{item}</p>
-          </li>
-        ))}
-      </ul>
+      <div className="folder-text">
+        <h2>{now.label}</h2>
+        <p className="folder-place">{skills.intro}</p>
+        <ul
+          className="folder-chips"
+          style={{ gridTemplateColumns: `repeat(${now.items.length > 6 ? 4 : 3}, minmax(0, 1fr))` }}
+        >
+          {now.items.map((item, i) => (
+            <li key={item}>
+              <span aria-hidden="true" style={{ background: shade(now.color, i, now.items.length) }} />
+              <p>{item}</p>
+            </li>
+          ))}
+        </ul>
+      </div>
     </article>
   );
 }

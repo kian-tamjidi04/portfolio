@@ -43,8 +43,11 @@ const SHOTS = {
 };
 /** Room to leave around an open folder, in metres. */
 const SPREAD = { width: 0.67, height: 0.31 };
-/** How far a folder rises, and the card slides out, for a pointer. In metres. */
-const LIFT = { folder: 0.024, card: 0.016 };
+/**
+ * How far a folder rises, and the card slides out, for a pointer. In metres. Any more than this and
+ * a folder would cover the labels behind it, which a pointer coming from below is trying to reach.
+ */
+const LIFT = { folder: 0.0035, card: 0.016 };
 /** When the light changes, in seconds from the start of a folder's clip: as its cover swings. */
 const DIM = [1.0, 1.95];
 const BRIGHTEN = [0, 0.7];

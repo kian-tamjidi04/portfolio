@@ -199,27 +199,29 @@ function PencilCircle() {
 
 function Sheet({ page, turned }: { page: Page; turned: boolean }) {
   return (
-    // A new key replays the page turn and the highlighter
+    // A new key replays the fade and the highlighter
     <article key={page.row} className={`folder-sheet${turned ? ' folder-turned' : ''}`}>
-      <h2>{page.title}</h2>
-      {page.place && <p className="folder-place">{page.place}</p>}
-      <Points points={page.points} />
-      {page.more && (
-        <>
-          <h3>{page.more.title}</h3>
-          <Points points={page.more.points} />
-        </>
-      )}
-      {(page.foot || page.links) && (
-        <div className="folder-foot">
-          {page.foot && <p>{page.foot}</p>}
-          {page.links?.map((link) => (
-            <a key={link.href} href={link.href} target="_blank" rel="noreferrer">
-              {link.label}
-            </a>
-          ))}
-        </div>
-      )}
+      <div className="folder-text">
+        <h2>{page.title}</h2>
+        {page.place && <p className="folder-place">{page.place}</p>}
+        <Points points={page.points} />
+        {page.more && (
+          <>
+            <h3>{page.more.title}</h3>
+            <Points points={page.more.points} />
+          </>
+        )}
+        {(page.foot || page.links) && (
+          <div className="folder-foot">
+            {page.foot && <p>{page.foot}</p>}
+            {page.links?.map((link) => (
+              <a key={link.href} href={link.href} target="_blank" rel="noreferrer">
+                {link.label}
+              </a>
+            ))}
+          </div>
+        )}
+      </div>
     </article>
   );
 }
