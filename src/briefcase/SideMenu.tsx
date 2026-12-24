@@ -1,9 +1,13 @@
+import { useEffect, useRef } from 'react';
 import type { CSSProperties } from 'react';
 import { folders } from './pages';
 import type { Slot } from './rig';
 
 interface SideMenuProps {
   slots: Slot[];
+  shown: boolean;
+  /** Whether it is coming in as the case opens, which it waits for. */
+  opening: boolean;
   /** The one to focus when the menu appears. */
   focus: Slot | null;
   busy: boolean;
@@ -12,14 +16,24 @@ interface SideMenuProps {
 }
 
 /** Shortcuts down the right of the screen, shaped like the folders' own tabs. */
-export function SideMenu({ slots, focus, busy, onHover, onVisit }: SideMenuProps) {
+export function SideMenu({ slots, shown, opening, focus, busy, onHover, onVisit }: SideMenuProps) {
+  const menu = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (shown && focus) menu.current!.querySelector<HTMLElement>(`[data-slot=${focus}]`)!.focus();
+  }, [shown, focus]);
+
   return (
-    <nav className="side-menu" aria-label="Folders">
+    <nav
+      ref={menu}
+      className={`side-menu${shown ? '' : ' is-hidden'}${opening ? ' is-opening' : ''}`}
+      aria-label="Folders"
+      inert={!shown}
+    >
       {slots.map((slot) => (
         <button
           key={slot}
           type="button"
-          autoFocus={slot === focus}
+          data-slot={slot}
           aria-disabled={busy}
           style={{ '--cover': slot === 'card' ? 'var(--leather)' : folders[slot].cover } as CSSProperties}
           onClick={() => onVisit(slot)}

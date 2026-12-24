@@ -38,8 +38,10 @@ export function BriefcasePage() {
   }, []);
   const begin = useCallback(
     (slot: Slot | 'shut') => {
-      if (slot === 'shut') go('shut', 'close_case', 'open_case');
-      else if (slot === 'card') go('card', 'card_show', 'card_hide');
+      if (slot === 'shut') {
+        setLast(null);
+        go('shut', 'close_case', 'open_case');
+      } else if (slot === 'card') go('card', 'card_show', 'card_hide');
       else go(slot, `${slot}_open`, `${slot}_return`);
     },
     [go],
@@ -60,7 +62,7 @@ export function BriefcasePage() {
       else go('open', `${state}_return`, `${state}_open`);
     } else begin(what === 'case' ? 'shut' : what);
   };
-  /** Takes something out from the menu, opening the case or putting the card back first. */
+  /** Takes something out from the menu, putting the card back first. */
   const visit = (slot: Slot) => {
     if (move) return;
     if (state === 'open') return begin(slot);
@@ -83,7 +85,7 @@ export function BriefcasePage() {
       if (e.key === 'Escape' && (out || state === 'card')) pick('case');
       if (e.metaKey || e.ctrlKey || e.altKey || e.repeat || move) return;
       const key = e.key.toLowerCase();
-      if (key === 'r' && !out) setResets((n) => n + 1);
+      if (key === 'r') setResets((n) => n + 1);
       if (key === (state === 'shut' ? 'o' : 'c')) openOrShut();
     };
     window.addEventListener('keydown', onKey);
@@ -140,35 +142,33 @@ export function BriefcasePage() {
               {out ? `Put ${folders[out].tab} back` : 'Put the card back'}
             </button>
           )}
-          {!out && (
-            <>
-              <SideMenu
-                slots={SLOTS}
-                focus={last}
-                busy={move !== null}
-                onHover={setHovered}
-                onVisit={visit}
-              />
-              <div className="briefcase-buttons">
-                <button
-                  type="button"
-                  aria-keyshortcuts={state === 'shut' ? 'O' : 'C'}
-                  aria-disabled={move !== null}
-                  onClick={openOrShut}
-                >
-                  {state === 'shut' ? 'Open' : 'Close'} briefcase <kbd>{state === 'shut' ? 'O' : 'C'}</kbd>
-                </button>
-                <button
-                  type="button"
-                  aria-keyshortcuts="R"
-                  aria-disabled={move !== null}
-                  onClick={() => !move && setResets((n) => n + 1)}
-                >
-                  Reset view <kbd>R</kbd>
-                </button>
-              </div>
-            </>
-          )}
+          <SideMenu
+            slots={SLOTS}
+            shown={state !== 'shut' && !out}
+            opening={move?.clip === 'open_case'}
+            focus={last}
+            busy={move !== null}
+            onHover={setHovered}
+            onVisit={visit}
+          />
+          <div className="briefcase-buttons">
+            <button
+              type="button"
+              aria-keyshortcuts={state === 'shut' ? 'O' : 'C'}
+              aria-disabled={move !== null}
+              onClick={openOrShut}
+            >
+              {state === 'shut' ? 'Open' : 'Close'} briefcase <kbd>{state === 'shut' ? 'O' : 'C'}</kbd>
+            </button>
+            <button
+              type="button"
+              aria-keyshortcuts="R"
+              aria-disabled={move !== null}
+              onClick={() => !move && setResets((n) => n + 1)}
+            >
+              Reset view <kbd>R</kbd>
+            </button>
+          </div>
         </>
       )}
     </div>

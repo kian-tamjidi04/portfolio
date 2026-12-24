@@ -175,7 +175,16 @@ body:active {
   align-items: flex-end;
   gap: 0.4rem;
   transform: translateY(-50%);
-  animation: side-menu-in 0.4s ease-out;
+  transition: opacity 0.5s ease;
+}
+
+.side-menu.is-hidden {
+  opacity: 0;
+}
+
+/* Waits for the lid to be most of the way up */
+.side-menu.is-opening {
+  transition: opacity 0.8s 0.9s ease;
 }
 
 .side-menu button {
@@ -205,12 +214,6 @@ body:active {
   font-size: 1.25rem;
   line-height: 1.2;
   text-align: left;
-}
-
-@keyframes side-menu-in {
-  from {
-    opacity: 0;
-  }
 }
 
 /* ─── Links on the business card ───────────────────────────── */
