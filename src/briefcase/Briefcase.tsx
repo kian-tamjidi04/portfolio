@@ -5,8 +5,8 @@ import type { ThreeEvent } from '@react-three/fiber';
 import { LoopOnce, Mesh, Vector3 } from 'three';
 import type { Object3D } from 'three';
 import data from './animations.json';
+import type { Section } from './pages';
 
-export type Section = 'about' | 'experience' | 'education' | 'projects' | 'skills' | 'certifications';
 /** Shut, open, or open with that section's folder out. */
 export type State = 'shut' | 'open' | Section;
 /** A change of state: which clip plays, and which one it undoes. */
@@ -75,7 +75,10 @@ export function Briefcase({ state, move, reducedMotion, onPick, onDone }: Briefc
     const back = Math.max(1, 1.25 / (size.width / size.height));
     const amount = move && !reducedMotion ? 1 - Math.exp(-4 * delta) : 1;
     target.lerp(goal.fromArray(shot.target), amount);
-    camera.position.lerp(goal.fromArray(shot.position).sub(aim.fromArray(shot.target)).multiplyScalar(back).add(aim), amount);
+    camera.position.lerp(
+      goal.fromArray(shot.position).sub(aim.fromArray(shot.target)).multiplyScalar(back).add(aim),
+      amount,
+    );
     camera.lookAt(target);
   });
 
