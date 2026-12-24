@@ -25,10 +25,8 @@ export interface Page {
 
 interface Folder {
   tab: string;
-  /** Colours of the front cover and the back, as in the 3D model. */
+  /** The front cover's colour, as in the 3D model. */
   cover: string;
-  back: string;
-  tabAt: 'start' | 'center' | 'end';
   /** The index, under company, school or issuer headings where it has them. */
   groups: { heading?: string; pages: Page[] }[];
 }
@@ -62,8 +60,6 @@ export const folders: Record<Section, Folder> = {
   about: {
     tab: about.label,
     cover: '#e8b13e',
-    back: '#d9a53a',
-    tabAt: 'start',
     groups: [
       {
         pages: [
@@ -77,8 +73,6 @@ export const folders: Record<Section, Folder> = {
   experience: {
     tab: experience.label,
     cover: '#c24432',
-    back: '#b5402f',
-    tabAt: 'center',
     groups: grouped(
       experience.roles,
       (r) => r.company,
@@ -95,8 +89,6 @@ export const folders: Record<Section, Folder> = {
   education: {
     tab: education.label,
     cover: '#32689a',
-    back: '#2f6190',
-    tabAt: 'end',
     groups: grouped(
       education.entries,
       (e) => e.institution,
@@ -113,8 +105,6 @@ export const folders: Record<Section, Folder> = {
   projects: {
     tab: projects.label,
     cover: '#ec772f',
-    back: '#dd6f2c',
-    tabAt: 'start',
     groups: [
       {
         pages: projects.items.map((p) => ({
@@ -129,12 +119,10 @@ export const folders: Record<Section, Folder> = {
       },
     ],
   },
-  skills: { tab: skills.label, cover: '#418661', back: '#3d7d5b', tabAt: 'center', groups: [] },
+  skills: { tab: skills.label, cover: '#418661', groups: [] },
   certifications: {
     tab: certifications.label,
     cover: '#99c0d2',
-    back: '#8fb3c4',
-    tabAt: 'end',
     groups: grouped(
       certifications.certs,
       (c) => c.issuer,
