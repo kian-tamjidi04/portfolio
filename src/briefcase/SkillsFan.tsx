@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import type { CSSProperties } from 'react';
 import { skills } from './pages';
 
@@ -32,53 +31,50 @@ function stripes(color: string, count: number) {
   return `linear-gradient(${color} 0 ${top}%, ${bands.join(', ')})`;
 }
 
-export function SkillsFan() {
-  const [{ at, turned }, setChoice] = useState({ at: 0, turned: false });
-  const now = STRIPS[at];
-
+export function SkillsFan({ at, onChoose }: { at: number; onChoose: (at: number) => void }) {
   return (
-    <>
-      <section className="folder-left" aria-label="Index">
-        <div className="folder-fan">
-          <div>
-            {STRIPS.map((strip, i) => (
-              <button
-                key={strip.label}
-                type="button"
-                className="folder-strip"
-                aria-pressed={i === at}
-                onClick={() => i !== at && setChoice({ at: i, turned: true })}
-                style={{
-                  zIndex: 10 - Math.abs(i - at),
-                  background: stripes(strip.color, strip.items.length),
-                  color: strip.ink,
-                  transform: `rotate(${(i - 2) * 14}deg) translateY(${i === at ? -22 : 0}px)`,
-                }}
-              >
-                {strip.short}
-              </button>
-            ))}
-            <span className="folder-rivet" aria-hidden="true" />
-          </div>
-        </div>
-      </section>
-      <section className="folder-right" aria-live="polite">
-        <article key={now.label} className={`folder-sheet${turned ? ' folder-turned' : ''}`}>
-          <h2>{now.label}</h2>
-          <p className="folder-place">{skills.intro}</p>
-          <ul
-            className="folder-chips"
-            style={{ gridTemplateColumns: `repeat(${now.items.length > 6 ? 4 : 3}, minmax(0, 1fr))` }}
+    <div className="folder-fan">
+      <div>
+        {STRIPS.map((strip, i) => (
+          <button
+            key={strip.label}
+            type="button"
+            className="folder-strip"
+            aria-pressed={i === at}
+            onClick={() => onChoose(i)}
+            style={{
+              zIndex: 10 - Math.abs(i - at),
+              background: stripes(strip.color, strip.items.length),
+              color: strip.ink,
+              transform: `rotate(${(i - 2) * 14}deg) translateY(${i === at ? -22 : 0}px)`,
+            }}
           >
-            {now.items.map((item, i) => (
-              <li key={item} style={{ '--i': i } as CSSProperties}>
-                <span aria-hidden="true" style={{ background: shade(now.color, i, now.items.length) }} />
-                <p>{item}</p>
-              </li>
-            ))}
-          </ul>
-        </article>
-      </section>
-    </>
+            {strip.short}
+          </button>
+        ))}
+        <span className="folder-rivet" aria-hidden="true" />
+      </div>
+    </div>
+  );
+}
+
+export function SkillsSheet({ at, turned }: { at: number; turned: boolean }) {
+  const now = STRIPS[at];
+  return (
+    <article key={now.label} className={`folder-sheet${turned ? ' folder-turned' : ''}`}>
+      <h2>{now.label}</h2>
+      <p className="folder-place">{skills.intro}</p>
+      <ul
+        className="folder-chips"
+        style={{ gridTemplateColumns: `repeat(${now.items.length > 6 ? 4 : 3}, minmax(0, 1fr))` }}
+      >
+        {now.items.map((item, i) => (
+          <li key={item} style={{ '--i': i } as CSSProperties}>
+            <span aria-hidden="true" style={{ background: shade(now.color, i, now.items.length) }} />
+            <p>{item}</p>
+          </li>
+        ))}
+      </ul>
+    </article>
   );
 }

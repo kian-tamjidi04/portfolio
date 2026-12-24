@@ -52,12 +52,42 @@ body {
   font-variant-numeric: lining-nums;
 }
 
+body {
+  cursor: grab;
+}
+
+body:active {
+  cursor: grabbing;
+}
+
 .briefcase {
   position: relative;
-  display: flex;
-  flex-direction: column;
   height: 100dvh;
   overflow: hidden;
+}
+
+/* The room going dark around an open folder */
+.briefcase::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at 50% 48%, #6d5136 0, #38261a 48%, #1b120c 100%);
+  opacity: 0;
+  transition: opacity 1.1s ease;
+}
+
+.briefcase-dark::before {
+  opacity: 1;
+}
+
+.briefcase h1 {
+  position: absolute;
+  clip-path: inset(50%);
+}
+
+.briefcase-stage {
+  position: absolute;
+  inset: 0;
 }
 
 .briefcase-loading {
@@ -68,16 +98,21 @@ body {
   margin: 0;
 }
 
+/* The case itself is what a pointer uses. These appear for the keyboard. */
 .briefcase-controls {
+  position: absolute;
+  inset: auto 0 1rem;
+  z-index: 10;
   display: flex;
   flex-wrap: wrap;
-  flex: none;
-  align-content: center;
   justify-content: center;
   gap: 0.5rem;
-  /* A fixed height, so the scene keeps its size as buttons come and go */
-  height: 4.5rem;
-  padding: 0 1rem max(0.5rem, env(safe-area-inset-bottom));
+  cursor: default;
+}
+
+.briefcase-controls:not(:has(:focus-visible)) {
+  clip-path: inset(50%);
+  pointer-events: none;
 }
 
 .briefcase-controls button {
@@ -92,142 +127,50 @@ body {
   cursor: pointer;
 }
 
-.briefcase-controls button:hover {
-  background: #fff;
-}
-
 .briefcase-controls button:focus-visible {
   outline: 3px solid var(--ink);
   outline-offset: 2px;
+  box-shadow: 0 0 0 6px var(--paper);
 }
 
-@media (max-width: 800px) {
-  .briefcase-controls {
-    height: 11.5rem;
-  }
-
-  .briefcase-controls.briefcase-controls-reading {
-    height: 4.5rem;
-  }
-
-  .briefcase-controls button {
-    padding: 0 0.9rem;
-  }
+/* ─── Links on the business card ───────────────────────────── */
+.card-links a {
+  position: absolute;
+  left: 7%;
+  width: 24%;
+  height: 10%;
+  color: transparent;
+  pointer-events: auto;
 }
 
-.briefcase-stage {
-  position: relative;
-  flex: 1;
-  min-height: 0;
+.card-links a:nth-child(1) {
+  top: 60%;
 }
 
-/* ─── Header ───────────────────────────────────────────────── */
-.briefcase-header {
-  flex: none;
-  padding: 0.4rem 0.6rem 0.5rem;
-  background: var(--leather);
-  color: var(--label);
+.card-links a:nth-child(2) {
+  top: 70%;
 }
 
-.briefcase-header > div {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0 2rem;
-  padding: 0 clamp(0.5rem, 3vw, 2.4rem) 0.4rem;
-  border-bottom: 2px dashed var(--stitching);
+.card-links a:nth-child(3) {
+  top: 80%;
 }
 
-.briefcase-header p {
-  margin: 0;
-  font-size: 1.75rem;
+.card-links a:hover {
+  border-bottom: 4px solid var(--label-ink);
 }
 
-.briefcase-header nav {
-  display: flex;
-  gap: 1.75rem;
-  font-size: 1.2rem;
-}
-
-.briefcase-header a {
-  padding: 0.6rem 0;
-  color: inherit;
-  text-decoration: none;
-}
-
-.briefcase-header a:hover {
-  text-decoration: underline;
-}
-
-.briefcase-header a:focus-visible {
-  outline: 3px solid var(--label);
-  outline-offset: 2px;
+.card-links a:focus-visible {
+  outline: 5px solid var(--label-ink);
 }
 
 /* ─── An open folder ───────────────────────────────────────── */
 .folder {
-  position: absolute;
-  inset: 0;
   display: flex;
-  overflow-y: auto;
-  padding: 1rem clamp(0.9rem, 3.5vw, 3rem) 1.5rem;
-  background: var(--lining);
+  cursor: default;
 }
 
 .folder:focus {
   outline: none;
-}
-
-.folder-spread {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  width: 100%;
-  max-width: 1264px;
-  margin: auto;
-  filter: drop-shadow(0 16px 20px rgba(70, 34, 14, 0.42));
-}
-
-.folder-tab {
-  grid-column: 2;
-  justify-self: var(--tab);
-  margin: 0 28px;
-  padding: 10px 40px 8px;
-  background: var(--back);
-  clip-path: polygon(16px 0, calc(100% - 16px) 0, 100% 100%, 0 100%);
-}
-
-.folder-tab h1 {
-  margin: 0;
-  padding: 2px 30px 4px;
-  border-radius: 3px;
-  background: var(--label);
-  color: var(--label-ink);
-  font-size: 1.6rem;
-  font-weight: 400;
-}
-
-.folder-left,
-.folder-right {
-  display: flex;
-  min-width: 0;
-  min-height: 480px;
-  padding: 22px;
-}
-
-.folder-left {
-  grid-column: 1;
-  padding-right: 20px;
-  border-radius: 16px 0 0 6px;
-  background: var(--cover);
-  box-shadow: inset -14px 0 18px -12px rgba(30, 14, 6, 0.5);
-}
-
-.folder-right {
-  padding-left: 20px;
-  border-radius: 0 16px 6px 0;
-  background: var(--back);
-  box-shadow: inset 14px 0 18px -12px rgba(30, 14, 6, 0.5);
 }
 
 .folder h2,
@@ -320,16 +263,36 @@ body {
 
 .folder-circle {
   position: absolute;
-  inset: -7px -18px;
-  border: 2.5px solid var(--pencil);
-  border-radius: 48% 52% 46% 54% / 58% 46% 54% 42%;
-  transform: rotate(-1.2deg);
+  top: -8px;
+  left: -20px;
+  overflow: visible;
+  fill: none;
+  stroke: var(--pencil);
+  stroke-linecap: round;
+  stroke-width: 2.8;
+  pointer-events: none;
+}
+
+.folder-circle path {
+  stroke-dasharray: 1 1.1;
+  animation: folder-draw 0.65s cubic-bezier(0.45, 0.1, 0.3, 1) backwards;
+}
+
+/* The first ring waits until the folder is open */
+.folder:not(.folder-open) .folder-circle path {
+  animation-play-state: paused;
+}
+
+@keyframes folder-draw {
+  from {
+    stroke-dashoffset: 1.05;
+  }
 }
 
 .folder-sheet {
   display: flex;
   flex-direction: column;
-  padding: 32px 44px 26px;
+  padding: 24px 44px 16px;
   box-shadow:
     3px 3px 0 var(--paper-edge),
     6px 6px 0 var(--paper-edge-2);
@@ -350,7 +313,7 @@ body {
 }
 
 .folder-sheet h3 {
-  margin: 20px 0 0;
+  margin: 14px 0 0;
   color: var(--ink-muted);
   font-size: 1.25rem;
 }
@@ -358,8 +321,8 @@ body {
 .folder-sheet ul {
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  margin: 20px 0 0;
+  gap: 9px;
+  margin: 16px 0 0;
   padding: 0 0 0 22px;
   font-size: 1.3rem;
   line-height: 1.4;
@@ -383,7 +346,7 @@ body {
 .folder-foot::before {
   content: '';
   flex: 0 0 100%;
-  margin: 22px 0 10px;
+  margin: 12px 0 6px;
   border-top: 1px solid var(--rule);
 }
 
@@ -541,63 +504,8 @@ body {
   }
 }
 
-/* ─── Narrow screens: the pages stack ──────────────────────── */
-@media (max-width: 900px) {
-  .folder-spread {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .folder-tab {
-    grid-column: 1;
-    justify-self: center;
-    margin: 0;
-  }
-
-  .folder-left,
-  .folder-right {
-    min-height: 0;
-    padding: 14px;
-  }
-
-  .folder-left {
-    border-radius: 16px 16px 0 0;
-  }
-
-  .folder-right {
-    border-radius: 0 0 6px 6px;
-  }
-
-  .folder-index {
-    padding: 14px 24px;
-  }
-
-  .folder-sheet {
-    padding: 26px 22px 20px;
-  }
-
-  .folder-group h2,
-  .folder-about .folder-pick {
-    font-size: 1.8rem;
-  }
-
-  .folder-about .folder-pick {
-    min-height: 60px;
-  }
-
-  .folder-fan {
-    min-height: 380px;
-  }
-
-  .folder-fan > div {
-    transform: translateX(-50%) scale(0.6);
-  }
-
-  .folder-sheet .folder-chips {
-    grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)) !important;
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
+  .briefcase::before,
   .folder *,
   .folder-turned.folder-sheet {
     animation: none !important;

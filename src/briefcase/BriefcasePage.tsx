@@ -1,12 +1,12 @@
 import { Suspense, useCallback, useEffect, useState } from 'react';
 import { Canvas, useThree } from '@react-three/fiber';
-import { AnimatePresence, MotionConfig, useReducedMotion } from 'framer-motion';
+import { useReducedMotion } from 'framer-motion';
 import { NeutralToneMapping, PMREMGenerator } from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { Briefcase } from './Briefcase';
 import type { Move, Pick, State } from './Briefcase';
-import { FolderPages } from './FolderPages';
-import { SECTIONS, folders, links, name } from './pages';
+import { Lights } from './Lights';
+import { SECTIONS, folders, name } from './pages';
 import type { Section } from './pages';
 
 /** Soft room reflections, which the brass needs to look like metal. */
@@ -54,100 +54,79 @@ export function BriefcasePage() {
   };
   const out = state === 'shut' || state === 'open' || state === 'card' ? null : state;
 
+  const reading = out ?? (last && move?.clip === `${last}_return` ? last : null);
+
+  useEffect(() => {
+    if (!out && state !== 'card') return;
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && pick('case');
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  });
+
   return (
-    <MotionConfig reducedMotion="user">
-      <div className="briefcase">
-        <header className="briefcase-header">
-          <div>
-            <p>{name}</p>
-            <nav aria-label="Social links">
-              {links.map((link) => (
-                <a key={link.platform} href={link.href}>
-                  {link.platform}
-                </a>
-              ))}
-            </nav>
-          </div>
-        </header>
-        <main className="briefcase-stage">
-          <Canvas
-            aria-hidden="true"
-            frameloop={move ? 'always' : 'demand'}
-            shadows="percentage"
-            dpr={[1, 2]}
-            camera={{ fov: 27, near: 0.05, far: 20 }}
-            gl={{ toneMapping: NeutralToneMapping }}
-          >
-            <Reflections />
-            <hemisphereLight args={['#fff8ea', '#cbb896', 0.5]} />
-            <directionalLight
-              position={[-0.7, 1.5, 1.1]}
-              intensity={1.7}
-              color="#fff1dc"
-              castShadow
-              shadow-mapSize={[2048, 2048]}
-              shadow-bias={-0.0002}
-              shadow-normalBias={0.002}
-              shadow-radius={5}
-              shadow-camera-left={-0.8}
-              shadow-camera-right={0.8}
-              shadow-camera-top={0.8}
-              shadow-camera-bottom={-0.8}
-              shadow-camera-near={0.3}
-              shadow-camera-far={4}
+    <div className={`briefcase${out ? ' briefcase-dark' : ''}`}>
+      <h1>{name}</h1>
+      <main className="briefcase-stage">
+        <Canvas
+          aria-hidden="true"
+          frameloop={move ? 'always' : 'demand'}
+          shadows="percentage"
+          dpr={[1, 2]}
+          camera={{ fov: 27, near: 0.05, far: 20 }}
+          onPointerMissed={() => out && pick('case')}
+          gl={{ toneMapping: NeutralToneMapping }}
+        >
+          <Reflections />
+          <Lights spot={out !== null} moving={move !== null && !reducedMotion} />
+          <mesh rotation-x={-Math.PI / 2} receiveShadow>
+            <planeGeometry args={[8, 8]} />
+            <shadowMaterial color="#1b0f06" opacity={0.2} />
+          </mesh>
+          <Suspense fallback={null}>
+            <Briefcase
+              state={state}
+              move={move}
+              reducedMotion={reducedMotion}
+              reading={reading}
+              onPick={pick}
+              onDone={done}
             />
-            <mesh rotation-x={-Math.PI / 2} receiveShadow>
-              <planeGeometry args={[8, 8]} />
-              <shadowMaterial color="#4a2f1a" opacity={0.28} />
-            </mesh>
-            <Suspense fallback={null}>
-              <Briefcase
-                state={state}
-                move={move}
-                reducedMotion={reducedMotion}
-                onPick={pick}
-                onDone={done}
-              />
-              <Ready onReady={setReady} />
-            </Suspense>
-          </Canvas>
-          {!ready && <p className="briefcase-loading">Loading the briefcase…</p>}
-          <AnimatePresence>
-            {out && !move && <FolderPages key={out} section={out} onPutBack={() => pick('case')} />}
-          </AnimatePresence>
-        </main>
-        {ready && (
-          <div className={`briefcase-controls${out ? ' briefcase-controls-reading' : ''}`}>
-            <button type="button" aria-disabled={move !== null} onClick={() => pick('case')}>
-              {out
-                ? `Put ${folders[out].tab} back`
-                : state === 'card'
-                  ? 'Put the card back'
-                  : state === 'shut'
-                    ? 'Open the case'
-                    : 'Close the case'}
-            </button>
-            {state === 'open' &&
-              SECTIONS.map((section) => (
-                <button
-                  key={section}
-                  autoFocus={section === last}
-                  type="button"
-                  aria-disabled={move !== null}
-                  onClick={() => pick(section)}
-                >
-                  {folders[section].tab}
-                </button>
-              ))}
-            {state === 'open' && (
-              <button type="button" aria-disabled={move !== null} onClick={() => pick('card')}>
-                Business card
+            <Ready onReady={setReady} />
+          </Suspense>
+        </Canvas>
+        {!ready && <p className="briefcase-loading">Loading the briefcase…</p>}
+      </main>
+      {ready && (
+        <div className="briefcase-controls">
+          <button type="button" aria-disabled={move !== null} onClick={() => pick('case')}>
+            {out
+              ? `Put ${folders[out].tab} back`
+              : state === 'card'
+                ? 'Put the card back'
+                : state === 'shut'
+                  ? 'Open the case'
+                  : 'Close the case'}
+          </button>
+          {state === 'open' &&
+            SECTIONS.map((section) => (
+              <button
+                key={section}
+                autoFocus={section === last}
+                type="button"
+                aria-disabled={move !== null}
+                onClick={() => pick(section)}
+              >
+                {folders[section].tab}
               </button>
-            )}
-          </div>
-        )}
-      </div>
-    </MotionConfig>
+            ))}
+          {state === 'open' && (
+            <button type="button" aria-disabled={move !== null} onClick={() => pick('card')}>
+              Business card
+            </button>
+          )}
+        </div>
+      )}
+    </div>
   );
 }
 

@@ -65,10 +65,3 @@ export const collapseTransition = {
   duration: COLLAPSE_DURATION,
   ease: EASE_STANDARD,
 } as const;
-
-/** A briefcase folder's pages appearing over the 3D folder once it has opened, and leaving again. */
-export const folderPagesVariants: Variants = {
-  hidden: { opacity: 0, scale: 0.94 },
-  visible: { opacity: 1, scale: 1, transition: { duration: 0.35, ease: EASE_EMPHASIZED } },
-  exit: { opacity: 0, scale: 0.94, transition: { duration: 0.22, ease: EASE_STANDARD } },
-};
