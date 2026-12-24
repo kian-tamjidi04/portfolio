@@ -5,4 +5,10 @@ import react from '@vitejs/plugin-react';
 export default defineConfig({
   base: '/portfolio/',
   plugins: [react()],
+  build: {
+    rolldownOptions: {
+      // briefcase.html is the 3D briefcase preview, separate from the live page for now
+      input: ['index.html', 'briefcase.html'],
+    },
+  },
 });

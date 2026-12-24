@@ -1,0 +1,948 @@
+{
+ "units": "GLB distances are metres, +Y up. Joint slide values are millimetres, rotations are degrees.",
+ "howTo": "rotate: node.quaternion = axis-angle(axis, value). slide: node.position = its loaded position + axis * value / 1000; add .x and .y together. Steps run from the joint's current value; easing is cubic in-out.",
+ "rest": {
+  "handle_swing": -24,
+  "everythingElse": 0
+ },
+ "joints": {
+  "lid_open": {
+   "node": "lid",
+   "type": "rotate",
+   "axis": [
+    -1.0,
+    0.0,
+    0.0
+   ],
+   "limits": [
+    0,
+    105
+   ],
+   "unit": "deg"
+  },
+  "handle_swing": {
+   "node": "handle_pivot",
+   "type": "rotate",
+   "axis": [
+    -1.0,
+    0.0,
+    0.0
+   ],
+   "limits": [
+    -28,
+    70
+   ],
+   "unit": "deg"
+  },
+  "button_left_slide": {
+   "node": "button_left_slide",
+   "type": "slide",
+   "axis": [
+    -1.0,
+    0.0,
+    0.0
+   ],
+   "limits": [
+    0,
+    5
+   ],
+   "unit": "mm"
+  },
+  "clasp_left_flip": {
+   "node": "clasp_left_pivot",
+   "type": "rotate",
+   "axis": [
+    -1.0,
+    0.0,
+    0.0
+   ],
+   "limits": [
+    0,
+    115
+   ],
+   "unit": "deg"
+  },
+  "button_right_slide": {
+   "node": "button_right_slide",
+   "type": "slide",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "limits": [
+    0,
+    5
+   ],
+   "unit": "mm"
+  },
+  "clasp_right_flip": {
+   "node": "clasp_right_pivot",
+   "type": "rotate",
+   "axis": [
+    -1.0,
+    0.0,
+    0.0
+   ],
+   "limits": [
+    0,
+    115
+   ],
+   "unit": "deg"
+  },
+  "about_move.x": {
+   "node": "about_folder",
+   "type": "slide",
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "limits": [
+    0,
+    310
+   ],
+   "unit": "mm"
+  },
+  "about_move.y": {
+   "node": "about_folder",
+   "type": "slide",
+   "axis": [
+    0.0,
+    -1.0,
+    0.0
+   ],
+   "limits": [
+    0,
+    340
+   ],
+   "unit": "mm"
+  },
+  "about_open": {
+   "node": "about_cover_pivot",
+   "type": "rotate",
+   "axis": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "limits": [
+    0,
+    180
+   ],
+   "unit": "deg"
+  },
+  "experience_move.x": {
+   "node": "experience_folder",
+   "type": "slide",
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "limits": [
+    0,
+    310
+   ],
+   "unit": "mm"
+  },
+  "experience_move.y": {
+   "node": "experience_folder",
+   "type": "slide",
+   "axis": [
+    0.0,
+    -1.0,
+    0.0
+   ],
+   "limits": [
+    0,
+    340
+   ],
+   "unit": "mm"
+  },
+  "experience_open": {
+   "node": "experience_cover_pivot",
+   "type": "rotate",
+   "axis": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "limits": [
+    0,
+    180
+   ],
+   "unit": "deg"
+  },
+  "education_move.x": {
+   "node": "education_folder",
+   "type": "slide",
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "limits": [
+    0,
+    310
+   ],
+   "unit": "mm"
+  },
+  "education_move.y": {
+   "node": "education_folder",
+   "type": "slide",
+   "axis": [
+    0.0,
+    -1.0,
+    0.0
+   ],
+   "limits": [
+    0,
+    340
+   ],
+   "unit": "mm"
+  },
+  "education_open": {
+   "node": "education_cover_pivot",
+   "type": "rotate",
+   "axis": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "limits": [
+    0,
+    180
+   ],
+   "unit": "deg"
+  },
+  "projects_move.x": {
+   "node": "projects_folder",
+   "type": "slide",
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "limits": [
+    0,
+    310
+   ],
+   "unit": "mm"
+  },
+  "projects_move.y": {
+   "node": "projects_folder",
+   "type": "slide",
+   "axis": [
+    0.0,
+    -1.0,
+    0.0
+   ],
+   "limits": [
+    0,
+    340
+   ],
+   "unit": "mm"
+  },
+  "projects_open": {
+   "node": "projects_cover_pivot",
+   "type": "rotate",
+   "axis": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "limits": [
+    0,
+    180
+   ],
+   "unit": "deg"
+  },
+  "skills_move.x": {
+   "node": "skills_folder",
+   "type": "slide",
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "limits": [
+    0,
+    310
+   ],
+   "unit": "mm"
+  },
+  "skills_move.y": {
+   "node": "skills_folder",
+   "type": "slide",
+   "axis": [
+    0.0,
+    -1.0,
+    0.0
+   ],
+   "limits": [
+    0,
+    340
+   ],
+   "unit": "mm"
+  },
+  "skills_open": {
+   "node": "skills_cover_pivot",
+   "type": "rotate",
+   "axis": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "limits": [
+    0,
+    180
+   ],
+   "unit": "deg"
+  },
+  "certifications_move.x": {
+   "node": "certifications_folder",
+   "type": "slide",
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "limits": [
+    0,
+    310
+   ],
+   "unit": "mm"
+  },
+  "certifications_move.y": {
+   "node": "certifications_folder",
+   "type": "slide",
+   "axis": [
+    0.0,
+    -1.0,
+    0.0
+   ],
+   "limits": [
+    0,
+    340
+   ],
+   "unit": "mm"
+  },
+  "certifications_open": {
+   "node": "certifications_cover_pivot",
+   "type": "rotate",
+   "axis": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "limits": [
+    0,
+    180
+   ],
+   "unit": "deg"
+  },
+  "card_move.x": {
+   "node": "business_card",
+   "type": "slide",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "limits": [
+    -130,
+    90
+   ],
+   "unit": "mm"
+  },
+  "card_move.y": {
+   "node": "business_card",
+   "type": "slide",
+   "axis": [
+    0.0,
+    -1.0,
+    0.0
+   ],
+   "limits": [
+    0,
+    340
+   ],
+   "unit": "mm"
+  }
+ },
+ "stays": {
+  "note": "The two folding arms follow lid_open. Rotate each pivot about [-1,0,0] by these degrees; interpolate between rows.",
+  "lid_open": [
+   0,
+   5,
+   10,
+   15,
+   20,
+   25,
+   30,
+   35,
+   40,
+   45,
+   50,
+   55,
+   60,
+   65,
+   70,
+   75,
+   80,
+   85,
+   90,
+   95,
+   100,
+   105
+  ],
+  "stay_low": [
+   0.0,
+   4.916,
+   9.963,
+   15.076,
+   20.23,
+   25.414,
+   30.621,
+   35.849,
+   41.097,
+   46.366,
+   51.657,
+   56.973,
+   62.318,
+   67.696,
+   73.113,
+   78.578,
+   84.103,
+   89.702,
+   95.4,
+   101.231,
+   107.249,
+   113.555
+  ],
+  "stay_high": [
+   0.0,
+   -5.452,
+   -10.912,
+   -16.383,
+   -21.866,
+   -27.364,
+   -32.881,
+   -38.42,
+   -43.985,
+   -49.58,
+   -55.212,
+   -60.888,
+   -66.615,
+   -72.404,
+   -78.269,
+   -84.227,
+   -90.302,
+   -96.525,
+   -102.942,
+   -109.623,
+   -116.679,
+   -124.31
+  ]
+ },
+ "clips": {
+  "open_case": [
+   {
+    "joint": "clasp_left_flip",
+    "to": 115,
+    "start": 0.0,
+    "duration": 0.25
+   },
+   {
+    "joint": "clasp_right_flip",
+    "to": 115,
+    "start": 0.05,
+    "duration": 0.25
+   },
+   {
+    "joint": "button_left_slide",
+    "to": 5,
+    "start": 0.0,
+    "duration": 0.12
+   },
+   {
+    "joint": "button_left_slide",
+    "to": 0,
+    "start": 0.5,
+    "duration": 0.2
+   },
+   {
+    "joint": "button_right_slide",
+    "to": 5,
+    "start": 0.0,
+    "duration": 0.12
+   },
+   {
+    "joint": "button_right_slide",
+    "to": 0,
+    "start": 0.5,
+    "duration": 0.2
+   },
+   {
+    "joint": "lid_open",
+    "to": 105,
+    "start": 0.6,
+    "duration": 1.5
+   }
+  ],
+  "about_open": [
+   {
+    "joint": "about_move.x",
+    "to": 290,
+    "start": 0.0,
+    "duration": 0.7
+   },
+   {
+    "joint": "about_move.y",
+    "to": 330,
+    "start": 0.72,
+    "duration": 0.7
+   },
+   {
+    "joint": "about_move.x",
+    "to": 90,
+    "start": 1.0,
+    "duration": 0.6
+   },
+   {
+    "joint": "about_open",
+    "to": 180,
+    "start": 1.25,
+    "duration": 0.7
+   }
+  ],
+  "about_return": [
+   {
+    "joint": "about_open",
+    "to": 0,
+    "start": 0.0,
+    "duration": 0.5
+   },
+   {
+    "joint": "about_move.x",
+    "to": 290,
+    "start": 0.38,
+    "duration": 0.48
+   },
+   {
+    "joint": "about_move.y",
+    "to": 0,
+    "start": 0.74,
+    "duration": 0.58
+   },
+   {
+    "joint": "about_move.x",
+    "to": 0,
+    "start": 1.27,
+    "duration": 0.5
+   }
+  ],
+  "experience_open": [
+   {
+    "joint": "experience_move.x",
+    "to": 290,
+    "start": 0.0,
+    "duration": 0.7
+   },
+   {
+    "joint": "experience_move.y",
+    "to": 330,
+    "start": 0.72,
+    "duration": 0.7
+   },
+   {
+    "joint": "experience_move.x",
+    "to": 90,
+    "start": 1.0,
+    "duration": 0.6
+   },
+   {
+    "joint": "experience_open",
+    "to": 180,
+    "start": 1.25,
+    "duration": 0.7
+   }
+  ],
+  "experience_return": [
+   {
+    "joint": "experience_open",
+    "to": 0,
+    "start": 0.0,
+    "duration": 0.5
+   },
+   {
+    "joint": "experience_move.x",
+    "to": 290,
+    "start": 0.38,
+    "duration": 0.48
+   },
+   {
+    "joint": "experience_move.y",
+    "to": 0,
+    "start": 0.74,
+    "duration": 0.58
+   },
+   {
+    "joint": "experience_move.x",
+    "to": 0,
+    "start": 1.27,
+    "duration": 0.5
+   }
+  ],
+  "education_open": [
+   {
+    "joint": "education_move.x",
+    "to": 290,
+    "start": 0.0,
+    "duration": 0.7
+   },
+   {
+    "joint": "education_move.y",
+    "to": 330,
+    "start": 0.72,
+    "duration": 0.7
+   },
+   {
+    "joint": "education_move.x",
+    "to": 90,
+    "start": 1.0,
+    "duration": 0.6
+   },
+   {
+    "joint": "education_open",
+    "to": 180,
+    "start": 1.25,
+    "duration": 0.7
+   }
+  ],
+  "education_return": [
+   {
+    "joint": "education_open",
+    "to": 0,
+    "start": 0.0,
+    "duration": 0.5
+   },
+   {
+    "joint": "education_move.x",
+    "to": 290,
+    "start": 0.38,
+    "duration": 0.48
+   },
+   {
+    "joint": "education_move.y",
+    "to": 0,
+    "start": 0.74,
+    "duration": 0.58
+   },
+   {
+    "joint": "education_move.x",
+    "to": 0,
+    "start": 1.27,
+    "duration": 0.5
+   }
+  ],
+  "projects_open": [
+   {
+    "joint": "projects_move.x",
+    "to": 290,
+    "start": 0.0,
+    "duration": 0.7
+   },
+   {
+    "joint": "projects_move.y",
+    "to": 330,
+    "start": 0.72,
+    "duration": 0.7
+   },
+   {
+    "joint": "projects_move.x",
+    "to": 90,
+    "start": 1.0,
+    "duration": 0.6
+   },
+   {
+    "joint": "projects_open",
+    "to": 180,
+    "start": 1.25,
+    "duration": 0.7
+   }
+  ],
+  "projects_return": [
+   {
+    "joint": "projects_open",
+    "to": 0,
+    "start": 0.0,
+    "duration": 0.5
+   },
+   {
+    "joint": "projects_move.x",
+    "to": 290,
+    "start": 0.38,
+    "duration": 0.48
+   },
+   {
+    "joint": "projects_move.y",
+    "to": 0,
+    "start": 0.74,
+    "duration": 0.58
+   },
+   {
+    "joint": "projects_move.x",
+    "to": 0,
+    "start": 1.27,
+    "duration": 0.5
+   }
+  ],
+  "skills_open": [
+   {
+    "joint": "skills_move.x",
+    "to": 290,
+    "start": 0.0,
+    "duration": 0.7
+   },
+   {
+    "joint": "skills_move.y",
+    "to": 330,
+    "start": 0.72,
+    "duration": 0.7
+   },
+   {
+    "joint": "skills_move.x",
+    "to": 90,
+    "start": 1.0,
+    "duration": 0.6
+   },
+   {
+    "joint": "skills_open",
+    "to": 180,
+    "start": 1.25,
+    "duration": 0.7
+   }
+  ],
+  "skills_return": [
+   {
+    "joint": "skills_open",
+    "to": 0,
+    "start": 0.0,
+    "duration": 0.5
+   },
+   {
+    "joint": "skills_move.x",
+    "to": 290,
+    "start": 0.38,
+    "duration": 0.48
+   },
+   {
+    "joint": "skills_move.y",
+    "to": 0,
+    "start": 0.74,
+    "duration": 0.58
+   },
+   {
+    "joint": "skills_move.x",
+    "to": 0,
+    "start": 1.27,
+    "duration": 0.5
+   }
+  ],
+  "certifications_open": [
+   {
+    "joint": "certifications_move.x",
+    "to": 290,
+    "start": 0.0,
+    "duration": 0.7
+   },
+   {
+    "joint": "certifications_move.y",
+    "to": 330,
+    "start": 0.72,
+    "duration": 0.7
+   },
+   {
+    "joint": "certifications_move.x",
+    "to": 90,
+    "start": 1.0,
+    "duration": 0.6
+   },
+   {
+    "joint": "certifications_open",
+    "to": 180,
+    "start": 1.25,
+    "duration": 0.7
+   }
+  ],
+  "certifications_return": [
+   {
+    "joint": "certifications_open",
+    "to": 0,
+    "start": 0.0,
+    "duration": 0.5
+   },
+   {
+    "joint": "certifications_move.x",
+    "to": 290,
+    "start": 0.38,
+    "duration": 0.48
+   },
+   {
+    "joint": "certifications_move.y",
+    "to": 0,
+    "start": 0.74,
+    "duration": 0.58
+   },
+   {
+    "joint": "certifications_move.x",
+    "to": 0,
+    "start": 1.27,
+    "duration": 0.5
+   }
+  ],
+  "card_show": [
+   {
+    "joint": "card_move.x",
+    "to": 80,
+    "start": 0.0,
+    "duration": 0.45
+   },
+   {
+    "joint": "card_move.y",
+    "to": 300,
+    "start": 0.47,
+    "duration": 0.8
+   },
+   {
+    "joint": "card_move.x",
+    "to": -120.5,
+    "start": 0.75,
+    "duration": 0.7
+   }
+  ],
+  "card_hide": [
+   {
+    "joint": "card_move.x",
+    "to": 80,
+    "start": 0.0,
+    "duration": 0.55
+   },
+   {
+    "joint": "card_move.y",
+    "to": 0,
+    "start": 0.35,
+    "duration": 0.7
+   },
+   {
+    "joint": "card_move.x",
+    "to": 0,
+    "start": 1.07,
+    "duration": 0.4
+   }
+  ],
+  "close_case": [
+   {
+    "joint": "clasp_left_flip",
+    "to": 105,
+    "start": 0.0,
+    "duration": 0.1
+   },
+   {
+    "joint": "lid_open",
+    "to": 0,
+    "start": 0.05,
+    "duration": 1.4
+   },
+   {
+    "joint": "clasp_left_flip",
+    "to": 0,
+    "start": 1.5,
+    "duration": 0.2
+   },
+   {
+    "joint": "clasp_right_flip",
+    "to": 0,
+    "start": 1.5,
+    "duration": 0.2
+   }
+  ]
+ },
+ "cameras": {
+  "case_open": {
+   "target": [
+    0.0,
+    0.2,
+    -0.04
+   ],
+   "position": [
+    0.4445,
+    1.2154,
+    1.1812
+   ],
+   "fov": 35
+  },
+  "folder": {
+   "target": [
+    -0.155,
+    0.405,
+    0.09
+   ],
+   "position": [
+    -0.155,
+    0.6556,
+    1.2689
+   ],
+   "fov": 35
+  },
+  "card": {
+   "target": [
+    0.0,
+    0.268,
+    0.15
+   ],
+   "position": [
+    0.0,
+    0.3438,
+    0.5068
+   ],
+   "fov": 35
+  },
+  "case_shut": {
+   "target": [
+    0.0,
+    0.085,
+    0.01
+   ],
+   "position": [
+    0.2025,
+    0.952,
+    0.8223
+   ],
+   "fov": 35
+  }
+ },
+ "pages": {
+  "size_m": [
+   0.284,
+   0.202
+  ],
+  "anchors": [
+   "about_page_anchor",
+   "experience_page_anchor",
+   "education_page_anchor",
+   "projects_page_anchor",
+   "skills_page_anchor",
+   "certifications_page_anchor"
+  ]
+ },
+ "card": {
+  "size_m": [
+   0.085,
+   0.055
+  ],
+  "anchor": "business_card_anchor"
+ }
+}
