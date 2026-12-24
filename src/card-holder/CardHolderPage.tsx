@@ -29,10 +29,13 @@ export function CardHolderPage() {
   const page = useRef<HTMLElement>(null);
   const buttons = useRef<HTMLElement>(null);
   const closing = useRef(false);
+  // Whether the page has been open in full since its card came out
+  const opened = useRef(!!start);
   const reducedMotion = useReducedMotion() ?? false;
 
   const open = useCallback((next: Section) => {
     closing.current = false;
+    opened.current = false;
     setSection(next);
     setStage(holder.current ? 'opening' : 'reading');
     holder.current?.open(next);
@@ -48,6 +51,7 @@ export function CardHolderPage() {
   const land = useCallback(
     (at: 0 | 1) => {
       if (at === 1) {
+        opened.current = true;
         if (!closing.current) setStage('reading');
         return;
       }
@@ -115,8 +119,8 @@ export function CardHolderPage() {
 
   const fly = useCallback(
     (at: number) => {
-      // Opening shows the top of the page, and closing what was being read
-      if (page.current) placePage(page.current, at, closing.current ? 0.5 : 0, reducedMotion);
+      // Opening shows the top of the page, and pulling or closing the middle of what was being read
+      if (page.current) placePage(page.current, at, opened.current ? 0.5 : 0, reducedMotion);
     },
     [reducedMotion],
   );

@@ -8,6 +8,8 @@ import data from './card-animations.json';
 const COMMIT = 90;
 /** A pause in scrolling, in milliseconds, that makes the next scroll a new one. */
 const PAUSE = 220;
+/** How long a wheel can rest between steps, in milliseconds, before the page springs back. */
+const REST = 400;
 
 interface CardPageProps {
   ref: Ref<HTMLElement>;
@@ -83,7 +85,7 @@ export function CardPage({ ref, section, ready, onPull, onRelease, onClose }: Ca
       timer = window.setTimeout(() => {
         wheeled = 0;
         if (!gone) onRelease();
-      }, PAUSE);
+      }, REST);
     };
 
     el.addEventListener('touchstart', onStart, { passive: true });

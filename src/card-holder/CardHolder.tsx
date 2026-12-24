@@ -19,9 +19,11 @@ const TIP = 0.4;
 /** A finger that moves less than this, in pixels, is a tap. */
 const TAP = 8;
 /** Seconds to become a page, to go back, and to fade when motion is reduced. */
-const TIME = { open: 1.35, close: 0.95, spring: 0.25, fade: 0.25 };
+const TIME = { open: 1.35, close: 1.1, spring: 0.25, fade: 0.25 };
 /** How far the next card rises to invite a tap, in metres. */
 const INVITE = 0.006;
+/** How far back a page can be pulled before it goes, as a share of the whole journey. */
+const PULL = 0.12 * (1 - EDGE);
 
 export interface CardHolderHandle {
   /** Turns the holder with a finger, by pixels. */
@@ -101,6 +103,12 @@ export function CardHolder({ ref, start, reducedMotion, onPick, onFly, onLand }:
     to: start ? 1 : 0,
     clock: 1,
     seconds: 1,
+    /** How fast it is going, as a share of the journey per second, and how fast it set off. */
+    speed: 0,
+    launch: 0,
+    /** Where a finger is holding it. */
+    pulled: null as number | null,
+    fresh: false,
   });
   const invited = useRef<Section | null>(null);
   const lifts = useRef(SECTIONS.map(() => 0));
@@ -108,7 +116,10 @@ export function CardHolder({ ref, start, reducedMotion, onPick, onFly, onLand }:
   useImperativeHandle(ref, () => {
     const fly = (to: 0 | 1, seconds: number) => {
       const now = flight.current;
-      Object.assign(now, { from: now.at, to, clock: 0, seconds: reducedMotion ? TIME.fade : seconds });
+      const time = reducedMotion ? TIME.fade : seconds;
+      // A pull hands its speed on, so that the page never stops between the finger and the flight
+      const launch = now.at === 0 ? 1 : MathUtils.clamp((now.speed * time) / (to - now.at || 1), 0, 2.5);
+      Object.assign(now, { from: now.at, to, clock: 0, seconds: time, launch, pulled: null, fresh: true });
       invalidate();
     };
     return {
@@ -145,12 +156,12 @@ export function CardHolder({ ref, start, reducedMotion, onPick, onFly, onLand }:
         fly(0, TIME.close);
       },
       pull(share) {
-        flight.current.at = 1 - (1 - EDGE) * 0.24 * share;
+        flight.current.pulled = 1 - PULL * share;
         flight.current.clock = 1;
         invalidate();
       },
       release() {
-        if (flight.current.at < 1) fly(1, TIME.spring);
+        if (flight.current.pulled !== null) fly(1, TIME.spring);
       },
     };
   }, [invalidate, reducedMotion]);
@@ -158,7 +169,10 @@ export function CardHolder({ ref, start, reducedMotion, onPick, onFly, onLand }:
   useEffect(() => invalidate(), [invalidate, scene]);
 
   useFrame(({ size, camera }, sinceLast) => {
-    const delta = Math.min(sinceLast, 0.05); // the first frame after a rest would jump
+    const trip = flight.current;
+    // The first frame after a rest would jump
+    const delta = trip.fresh ? 1 / 60 : Math.min(sinceLast, 0.05);
+    trip.fresh = false;
     let settling = false;
     const ease = (from: number, to: number, pace: number) => {
       if (reducedMotion || Math.abs(to - from) < 0.001) return to;
@@ -176,31 +190,45 @@ export function CardHolder({ ref, start, reducedMotion, onPick, onFly, onLand }:
     spinner.current!.position.setY(holderY);
     spinner.current!.rotation.set(now.tip, now.yaw, 0);
 
-    const trip = flight.current;
+    const before = trip.at;
     // A card on the far side waits for the holder to turn most of the way round
     const waiting = trip.at === 0 && trip.to === 1 && Math.abs(now.yaw - now.aim) > 0.6;
     if (trip.clock < 1 && !waiting) {
       trip.clock = Math.min(1, trip.clock + delta / trip.seconds);
-      trip.at = MathUtils.lerp(trip.from, trip.to, MathUtils.smoothstep(trip.clock, 0, 1));
+      // It eases into and out of being a page. At the slot end the lift does the easing.
+      const [c, land] = [trip.clock, trip.to === 0 ? 1 : 0];
+      const gone = trip.launch * c * (1 - c) ** 2 + c * c * (3 - 2 * c) - land * c * c * (1 - c);
+      trip.at = MathUtils.lerp(trip.from, trip.to, gone);
       if (trip.clock === 1) trip.at = trip.to;
       else settling = true;
     }
-    const landed = trip.section !== null && trip.clock === 1 && trip.at === trip.to;
+    if (trip.pulled !== null) {
+      // Close behind the finger, which evens out a wheel's steps
+      trip.at = MathUtils.damp(trip.at, trip.pulled, 35, delta);
+      if (Math.abs(trip.at - trip.pulled) > 0.0002) settling = true;
+    }
+    trip.speed = MathUtils.lerp(trip.speed, (trip.at - before) / delta, 0.5);
+    const landed = trip.section !== null && trip.pulled === null && trip.clock === 1 && trip.at === trip.to;
 
     cards.forEach(({ section, node, rest, up, clear }, i) => {
-      lifts.current[i] = ease(lifts.current[i], section === invited.current ? 1 : 0, 7);
+      const wanted = section === invited.current ? 1 : 0;
+      if (lifts.current[i] !== wanted) {
+        const step = reducedMotion ? 1 : delta / 0.5;
+        lifts.current[i] = MathUtils.clamp(lifts.current[i] + (wanted ? step : -step), 0, 1);
+        settling = true;
+      }
       const at = section === trip.section && !reducedMotion ? trip.at : 0;
-      const out = MathUtils.smoothstep(at, 0, 0.4) * clear + lifts.current[i] * INVITE;
+      const out =
+        MathUtils.smoothstep(at, 0, 0.36) * clear + MathUtils.smoothstep(lifts.current[i], 0, 1) * INVITE;
       node.position.copy(rest).addScaledVector(up, out);
       if (at > 0) {
-        // Forward first, then down in front of the holder to the middle of the screen
+        // Forward once it is clear of its pocket, then down in front of the holder to the middle
         node.parent!.updateWorldMatrix(true, false);
         const middle = node.parent!.worldToLocal(new Vector3(0, 0, cardZ));
-        const forward = MathUtils.smoothstep(at, 0.26, 0.48);
-        const down = MathUtils.smoothstep(at, 0.34, EDGE);
-        node.position
-          .lerpVectors(node.position, middle, down)
-          .setZ(MathUtils.lerp(rest.z, middle.z, forward));
+        const forward = MathUtils.smoothstep(at, 0.3, 0.52);
+        const down = MathUtils.smoothstep(at, 0.32, EDGE);
+        const { z } = node.position; // slides lean forward, like the pockets
+        node.position.lerp(middle, down).setZ(MathUtils.lerp(z, middle.z, forward));
       }
       node.rotation.set(0, (Math.PI / 2) * MathUtils.clamp((at - EDGE + TURN) / TURN, 0, 1) ** 2, 0);
       node.visible = at < EDGE;

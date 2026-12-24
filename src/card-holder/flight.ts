@@ -50,7 +50,8 @@ export function placePage(page: HTMLElement, at: number, anchor: number, fade: b
   }
   const { offsetWidth: width, offsetHeight: height } = page;
   const { card, perspective } = fit(width, height);
-  const grown = Math.max(0, (at - EDGE) / (1 - EDGE));
+  // Squared, so that it neither grows nor shrinks as the card takes over
+  const grown = Math.max(0, (at - EDGE) / (1 - EDGE)) ** 2;
   const shown = {
     width: MathUtils.lerp(card.width, width, grown),
     height: MathUtils.lerp(card.height, height, grown),
