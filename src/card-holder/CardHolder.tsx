@@ -20,8 +20,6 @@ const TIP = 0.4;
 const TAP = 8;
 /** Seconds to become a page, to go back, and to fade when motion is reduced. */
 const TIME = { open: 1.35, close: 1.1, spring: 0.25, fade: 0.25 };
-/** How far the next card rises to invite a tap, in metres. */
-const INVITE = 0.006;
 /** How far back a page can be pulled before it goes, as a share of the whole journey. */
 const PULL = 0.12 * (1 - EDGE);
 
@@ -110,8 +108,6 @@ export function CardHolder({ ref, start, reducedMotion, onPick, onFly, onLand }:
     pulled: null as number | null,
     fresh: false,
   });
-  const invited = useRef<Section | null>(null);
-  const lifts = useRef(SECTIONS.map(() => 0));
 
   useImperativeHandle(ref, () => {
     const fly = (to: 0 | 1, seconds: number) => {
@@ -129,7 +125,6 @@ export function CardHolder({ ref, start, reducedMotion, onPick, onFly, onLand }:
         now.speed = MathUtils.lerp(now.speed, x * 0.009, 0.5);
         now.yaw += x * 0.009;
         now.tip = MathUtils.clamp(now.tip + y * 0.005, -TIP, TIP);
-        invited.current = null;
         invalidate();
       },
       drop() {
@@ -148,7 +143,6 @@ export function CardHolder({ ref, start, reducedMotion, onPick, onFly, onLand }:
       open(section) {
         turn.current.held = false;
         turn.current.aim = facing(section, turn.current.yaw);
-        invited.current = null;
         flight.current.section = section;
         fly(1, TIME.open);
       },
@@ -210,16 +204,9 @@ export function CardHolder({ ref, start, reducedMotion, onPick, onFly, onLand }:
     trip.speed = MathUtils.lerp(trip.speed, (trip.at - before) / delta, 0.5);
     const landed = trip.section !== null && trip.pulled === null && trip.clock === 1 && trip.at === trip.to;
 
-    cards.forEach(({ section, node, rest, up, clear }, i) => {
-      const wanted = section === invited.current ? 1 : 0;
-      if (lifts.current[i] !== wanted) {
-        const step = reducedMotion ? 1 : delta / 0.5;
-        lifts.current[i] = MathUtils.clamp(lifts.current[i] + (wanted ? step : -step), 0, 1);
-        settling = true;
-      }
+    cards.forEach(({ section, node, rest, up, clear }) => {
       const at = section === trip.section && !reducedMotion ? trip.at : 0;
-      const out =
-        MathUtils.smoothstep(at, 0, 0.36) * clear + MathUtils.smoothstep(lifts.current[i], 0, 1) * INVITE;
+      const out = MathUtils.smoothstep(at, 0, 0.36) * clear;
       node.position.copy(rest).addScaledVector(up, out);
       if (at > 0) {
         // Forward once it is clear of its pocket, then down in front of the holder to the middle
@@ -238,8 +225,6 @@ export function CardHolder({ ref, start, reducedMotion, onPick, onFly, onLand }:
     if (landed && trip.from !== trip.to) {
       trip.from = trip.to;
       if (trip.to === 0) {
-        const next = SECTIONS[SECTIONS.indexOf(trip.section!) + 1];
-        if (next && isBack(next) === isBack(trip.section!)) invited.current = next;
         trip.section = null;
         settling = true;
       }
