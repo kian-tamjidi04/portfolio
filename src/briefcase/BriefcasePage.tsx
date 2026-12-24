@@ -1,36 +1,17 @@
 import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
-import { Canvas, useThree } from '@react-three/fiber';
+import { Canvas } from '@react-three/fiber';
 import { useReducedMotion } from 'framer-motion';
-import { NeutralToneMapping, PMREMGenerator } from 'three';
-import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { NeutralToneMapping } from 'three';
 import { Briefcase } from './Briefcase';
 import type { Move, Pick, State } from './Briefcase';
 import { Lights } from './Lights';
 import { HUSH } from './mood';
 import type { Mood } from './mood';
 import { folders, name } from './pages';
+import { Reflections } from './Reflections';
 import { SLOTS } from './rig';
 import type { Slot } from './rig';
 import { SideMenu } from './SideMenu';
-
-/** Soft room reflections, which the brass needs to look like metal. */
-function Reflections() {
-  const { gl, scene, invalidate } = useThree();
-  useEffect(() => {
-    const generator = new PMREMGenerator(gl);
-    const room = generator.fromScene(new RoomEnvironment(), 0.04);
-    // eslint-disable-next-line react-hooks/immutability -- a three.js scene is set up by assignment
-    scene.environment = room.texture;
-    scene.environmentIntensity = 0.45;
-    invalidate();
-    return () => {
-      scene.environment = null;
-      room.dispose();
-      generator.dispose();
-    };
-  }, [gl, scene, invalidate]);
-  return null;
-}
 
 export function BriefcasePage() {
   const [state, setState] = useState<State>('shut');

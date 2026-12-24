@@ -1,0 +1,487 @@
+{
+ "units": "GLB distances are metres, +Y up, front side towards +Z. Slide values are millimetres, rotations are degrees.",
+ "howTo": "rotate: node.quaternion = axis-angle(axis, value). slide: node.position = its loaded position + axis * value / 1000; add .x and .y together. Steps run from the joint's current value; easing is cubic in-out.",
+ "sides": {
+  "front": [
+   "about",
+   "experience",
+   "education"
+  ],
+  "back": [
+   "projects",
+   "skills",
+   "certifications"
+  ]
+ },
+ "joints": {
+  "turn": {
+   "node": "holder",
+   "type": "rotate",
+   "axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "limits": [
+    -180,
+    180
+   ],
+   "unit": "deg"
+  },
+  "about_move.x": {
+   "node": "about_card",
+   "type": "slide",
+   "axis": [
+    0.0,
+    0.9997015,
+    0.0244322
+   ],
+   "limits": [
+    -40,
+    120
+   ],
+   "unit": "mm"
+  },
+  "about_move.y": {
+   "node": "about_card",
+   "type": "slide",
+   "axis": [
+    0.0,
+    -0.0244322,
+    0.9997015
+   ],
+   "limits": [
+    0,
+    120
+   ],
+   "unit": "mm"
+  },
+  "experience_move.x": {
+   "node": "experience_card",
+   "type": "slide",
+   "axis": [
+    0.0,
+    0.9997015,
+    0.0244322
+   ],
+   "limits": [
+    -40,
+    120
+   ],
+   "unit": "mm"
+  },
+  "experience_move.y": {
+   "node": "experience_card",
+   "type": "slide",
+   "axis": [
+    0.0,
+    -0.0244322,
+    0.9997015
+   ],
+   "limits": [
+    0,
+    120
+   ],
+   "unit": "mm"
+  },
+  "education_move.x": {
+   "node": "education_card",
+   "type": "slide",
+   "axis": [
+    0.0,
+    0.9997015,
+    0.0244322
+   ],
+   "limits": [
+    -40,
+    120
+   ],
+   "unit": "mm"
+  },
+  "education_move.y": {
+   "node": "education_card",
+   "type": "slide",
+   "axis": [
+    0.0,
+    -0.0244322,
+    0.9997015
+   ],
+   "limits": [
+    0,
+    120
+   ],
+   "unit": "mm"
+  },
+  "projects_move.x": {
+   "node": "projects_card",
+   "type": "slide",
+   "axis": [
+    0.0,
+    0.9997015,
+    -0.0244322
+   ],
+   "limits": [
+    -40,
+    120
+   ],
+   "unit": "mm"
+  },
+  "projects_move.y": {
+   "node": "projects_card",
+   "type": "slide",
+   "axis": [
+    0.0,
+    -0.0244322,
+    -0.9997015
+   ],
+   "limits": [
+    0,
+    120
+   ],
+   "unit": "mm"
+  },
+  "skills_move.x": {
+   "node": "skills_card",
+   "type": "slide",
+   "axis": [
+    0.0,
+    0.9997015,
+    -0.0244322
+   ],
+   "limits": [
+    -40,
+    120
+   ],
+   "unit": "mm"
+  },
+  "skills_move.y": {
+   "node": "skills_card",
+   "type": "slide",
+   "axis": [
+    0.0,
+    -0.0244322,
+    -0.9997015
+   ],
+   "limits": [
+    0,
+    120
+   ],
+   "unit": "mm"
+  },
+  "certifications_move.x": {
+   "node": "certifications_card",
+   "type": "slide",
+   "axis": [
+    0.0,
+    0.9997015,
+    -0.0244322
+   ],
+   "limits": [
+    -40,
+    120
+   ],
+   "unit": "mm"
+  },
+  "certifications_move.y": {
+   "node": "certifications_card",
+   "type": "slide",
+   "axis": [
+    0.0,
+    -0.0244322,
+    -0.9997015
+   ],
+   "limits": [
+    0,
+    120
+   ],
+   "unit": "mm"
+  }
+ },
+ "clips": {
+  "about_out": [
+   {
+    "joint": "about_move.x",
+    "to": 100,
+    "start": 0.0,
+    "duration": 0.5
+   },
+   {
+    "joint": "about_move.y",
+    "to": 85,
+    "start": 0.46,
+    "duration": 0.5
+   },
+   {
+    "joint": "about_move.x",
+    "to": -22.0,
+    "start": 0.62,
+    "duration": 0.5
+   }
+  ],
+  "about_return": [
+   {
+    "joint": "about_move.x",
+    "to": 100,
+    "start": 0.0,
+    "duration": 0.45
+   },
+   {
+    "joint": "about_move.y",
+    "to": 0,
+    "start": 0.32,
+    "duration": 0.42
+   },
+   {
+    "joint": "about_move.x",
+    "to": 0,
+    "start": 0.8,
+    "duration": 0.42
+   }
+  ],
+  "experience_out": [
+   {
+    "joint": "experience_move.x",
+    "to": 102,
+    "start": 0.0,
+    "duration": 0.5
+   },
+   {
+    "joint": "experience_move.y",
+    "to": 85,
+    "start": 0.46,
+    "duration": 0.5
+   },
+   {
+    "joint": "experience_move.x",
+    "to": 9.0,
+    "start": 0.62,
+    "duration": 0.5
+   }
+  ],
+  "experience_return": [
+   {
+    "joint": "experience_move.x",
+    "to": 102,
+    "start": 0.0,
+    "duration": 0.45
+   },
+   {
+    "joint": "experience_move.y",
+    "to": 0,
+    "start": 0.32,
+    "duration": 0.42
+   },
+   {
+    "joint": "experience_move.x",
+    "to": 0,
+    "start": 0.8,
+    "duration": 0.42
+   }
+  ],
+  "education_out": [
+   {
+    "joint": "education_move.x",
+    "to": 104,
+    "start": 0.0,
+    "duration": 0.5
+   },
+   {
+    "joint": "education_move.y",
+    "to": 85,
+    "start": 0.46,
+    "duration": 0.5
+   },
+   {
+    "joint": "education_move.x",
+    "to": 39.0,
+    "start": 0.62,
+    "duration": 0.5
+   }
+  ],
+  "education_return": [
+   {
+    "joint": "education_move.x",
+    "to": 104,
+    "start": 0.0,
+    "duration": 0.45
+   },
+   {
+    "joint": "education_move.y",
+    "to": 0,
+    "start": 0.32,
+    "duration": 0.42
+   },
+   {
+    "joint": "education_move.x",
+    "to": 0,
+    "start": 0.8,
+    "duration": 0.42
+   }
+  ],
+  "turn_to_back": [
+   {
+    "joint": "turn",
+    "to": 180,
+    "start": 0.0,
+    "duration": 1.1
+   }
+  ],
+  "projects_out": [
+   {
+    "joint": "projects_move.x",
+    "to": 100,
+    "start": 0.0,
+    "duration": 0.5
+   },
+   {
+    "joint": "projects_move.y",
+    "to": 85,
+    "start": 0.46,
+    "duration": 0.5
+   },
+   {
+    "joint": "projects_move.x",
+    "to": -22.0,
+    "start": 0.62,
+    "duration": 0.5
+   }
+  ],
+  "projects_return": [
+   {
+    "joint": "projects_move.x",
+    "to": 100,
+    "start": 0.0,
+    "duration": 0.45
+   },
+   {
+    "joint": "projects_move.y",
+    "to": 0,
+    "start": 0.32,
+    "duration": 0.42
+   },
+   {
+    "joint": "projects_move.x",
+    "to": 0,
+    "start": 0.8,
+    "duration": 0.42
+   }
+  ],
+  "skills_out": [
+   {
+    "joint": "skills_move.x",
+    "to": 102,
+    "start": 0.0,
+    "duration": 0.5
+   },
+   {
+    "joint": "skills_move.y",
+    "to": 85,
+    "start": 0.46,
+    "duration": 0.5
+   },
+   {
+    "joint": "skills_move.x",
+    "to": 9.0,
+    "start": 0.62,
+    "duration": 0.5
+   }
+  ],
+  "skills_return": [
+   {
+    "joint": "skills_move.x",
+    "to": 102,
+    "start": 0.0,
+    "duration": 0.45
+   },
+   {
+    "joint": "skills_move.y",
+    "to": 0,
+    "start": 0.32,
+    "duration": 0.42
+   },
+   {
+    "joint": "skills_move.x",
+    "to": 0,
+    "start": 0.8,
+    "duration": 0.42
+   }
+  ],
+  "certifications_out": [
+   {
+    "joint": "certifications_move.x",
+    "to": 104,
+    "start": 0.0,
+    "duration": 0.5
+   },
+   {
+    "joint": "certifications_move.y",
+    "to": 85,
+    "start": 0.46,
+    "duration": 0.5
+   },
+   {
+    "joint": "certifications_move.x",
+    "to": 39.0,
+    "start": 0.62,
+    "duration": 0.5
+   }
+  ],
+  "certifications_return": [
+   {
+    "joint": "certifications_move.x",
+    "to": 104,
+    "start": 0.0,
+    "duration": 0.45
+   },
+   {
+    "joint": "certifications_move.y",
+    "to": 0,
+    "start": 0.32,
+    "duration": 0.42
+   },
+   {
+    "joint": "certifications_move.x",
+    "to": 0,
+    "start": 0.8,
+    "duration": 0.42
+   }
+  ],
+  "turn_to_front": [
+   {
+    "joint": "turn",
+    "to": 0,
+    "start": 0.0,
+    "duration": 1.1
+   }
+  ]
+ },
+ "card": {
+  "size_m": [
+   0.07,
+   0.106
+  ],
+  "cornerRadius_m": 0.004,
+  "thickness_m": 0.0011
+ },
+ "holder": {
+  "size_m": [
+   0.082,
+   0.178,
+   0.0177
+  ],
+  "turnsAbout": "[0, y, 0]"
+ },
+ "colours": {
+  "about": "#d9a53a",
+  "experience": "#b5402f",
+  "education": "#2f6190",
+  "projects": "#dd6f2c",
+  "skills": "#3d7d5b",
+  "certifications": "#8fb3c4",
+  "label": "#f7efdd",
+  "labelText": "#3b2115",
+  "leather": "#6e3a1c",
+  "stitching": "#3a1c0d",
+  "goldFoil": "#d9ae55"
+ }
+}

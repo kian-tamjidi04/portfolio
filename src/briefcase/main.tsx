@@ -1,10 +1,10 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import './briefcase.css';
-import { BriefcasePage } from './BriefcasePage';
+import { App } from './App';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <BriefcasePage />
+    <App />
   </StrictMode>,
 );
