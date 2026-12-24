@@ -6,7 +6,9 @@ import { LoopOnce, Mesh, Vector3 } from 'three';
 import type { Object3D } from 'three';
 import data from './animations.json';
 
-export type State = 'shut' | 'open' | 'about';
+export type Section = 'about' | 'experience' | 'education' | 'projects' | 'skills' | 'certifications';
+/** Shut, open, or open with that section's folder out. */
+export type State = 'shut' | 'open' | Section;
 /** A change of state: which clip plays, and which one it undoes. */
 export interface Move {
   clip: string;
@@ -21,18 +23,20 @@ export interface Move {
  */
 const MODEL = `${import.meta.env.BASE_URL}models/briefcase.glb`;
 
-/** Left out of this first scene, which has only the case, lid and About folder. */
-const LEFT_OUT =
-  /^(((experience|education|projects|skills|certifications)_folder|business_card)$|(notebook|glasses|pencil|pen|eye|key|clover|duck)(_|$))/;
+/** Left out for now: the business card and the loose things in the case. */
+const LEFT_OUT = /^(business_card$|(notebook|glasses|pencil|pen|eye|key|clover|duck)(_|$))/;
 
-const CAMERAS = { shut: data.cameras.case_shut, open: data.cameras.case_open, about: data.cameras.folder };
+function shotFor(state: State) {
+  if (state === 'shut') return data.cameras.case_shut;
+  return state === 'open' ? data.cameras.case_open : data.cameras.folder;
+}
 
 interface BriefcaseProps {
   state: State;
   /** The move being played, or null at rest. */
   move: Move | null;
   reducedMotion: boolean;
-  onPick: (pick: 'case' | 'about') => void;
+  onPick: (pick: 'case' | Section) => void;
   onDone: () => void;
 }
 
@@ -64,9 +68,9 @@ export function Briefcase({ state, move, reducedMotion, onPick, onDone }: Briefc
     return () => mixer.removeEventListener('finished', onDone);
   }, [move, actions, mixer, reducedMotion, onDone]);
 
-  const target = useMemo(() => new Vector3(...CAMERAS.shut.target), []);
+  const target = useMemo(() => new Vector3(...shotFor('shut').target), []);
   useFrame(({ camera, size }, delta) => {
-    const shot = CAMERAS[state];
+    const shot = shotFor(state);
     // The shots are framed for a wide screen, so stand further back on a narrow one
     const back = Math.max(1, 1.25 / (size.width / size.height));
     const amount = move && !reducedMotion ? 1 - Math.exp(-4 * delta) : 1;
@@ -80,7 +84,7 @@ export function Briefcase({ state, move, reducedMotion, onPick, onDone }: Briefc
       object={scene}
       onClick={(e: ThreeEvent<MouseEvent>) => {
         e.stopPropagation();
-        onPick(isIn(e.object, 'about_folder') ? 'about' : 'case');
+        onPick(partOf(e.object));
       }}
       onPointerOver={() => (document.body.style.cursor = 'pointer')}
       onPointerOut={() => (document.body.style.cursor = '')}
@@ -91,6 +95,9 @@ export function Briefcase({ state, move, reducedMotion, onPick, onDone }: Briefc
 const goal = new Vector3();
 const aim = new Vector3();
 
-function isIn(object: Object3D | null, name: string): boolean {
-  return object !== null && (object.name === name || isIn(object.parent, name));
+/** The folder that a clicked mesh belongs to, or the case. */
+function partOf(object: Object3D | null): 'case' | Section {
+  if (!object) return 'case';
+  const folder = object.name.match(/^(.+)_folder$/);
+  return folder ? (folder[1] as Section) : partOf(object.parent);
 }

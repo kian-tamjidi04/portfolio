@@ -4,7 +4,17 @@ import { useReducedMotion } from 'framer-motion';
 import { NeutralToneMapping, PMREMGenerator } from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { Briefcase } from './Briefcase';
-import type { Move, State } from './Briefcase';
+import type { Move, Section, State } from './Briefcase';
+
+/** The folders, named as on their tabs. */
+const SECTIONS: [Section, string][] = [
+  ['about', 'About'],
+  ['experience', 'Experience'],
+  ['education', 'Education'],
+  ['projects', 'Projects'],
+  ['skills', 'Skills'],
+  ['certifications', 'Certifications'],
+];
 
 /** Soft room reflections, which the brass needs to look like metal. */
 function Reflections() {
@@ -36,13 +46,14 @@ export function BriefcasePage() {
     setState(next);
     setMove({ clip, undoes });
   };
-  const pick = (what: 'case' | 'about') => {
+  const pick = (what: 'case' | Section) => {
     if (move) return; // clicks are ignored while something is moving
     if (state === 'shut') go('open', 'open_case', 'close_case');
-    else if (state === 'about') go('open', 'about_return', 'about_open'); // any click puts it back
-    else if (what === 'about') go('about', 'about_open', 'about_return');
-    else go('shut', 'close_case', 'open_case');
+    else if (state !== 'open') go('open', `${state}_return`, `${state}_open`); // any click puts it back
+    else if (what === 'case') go('shut', 'close_case', 'open_case');
+    else go(what, `${what}_open`, `${what}_return`);
   };
+  const out = SECTIONS.find(([section]) => section === state);
 
   return (
     <main className="briefcase">
@@ -84,16 +95,15 @@ export function BriefcasePage() {
       {!ready && <p className="briefcase-loading">Loading the briefcase…</p>}
       {ready && (
         <div className="briefcase-controls">
-          {state !== 'about' && (
-            <button type="button" aria-disabled={move !== null} onClick={() => pick('case')}>
-              {state === 'shut' ? 'Open the case' : 'Close the case'}
-            </button>
-          )}
-          {state !== 'shut' && (
-            <button type="button" aria-disabled={move !== null} onClick={() => pick('about')}>
-              {state === 'about' ? 'Put About back' : 'Open About'}
-            </button>
-          )}
+          <button type="button" aria-disabled={move !== null} onClick={() => pick('case')}>
+            {out ? `Put ${out[1]} back` : state === 'shut' ? 'Open the case' : 'Close the case'}
+          </button>
+          {state === 'open' &&
+            SECTIONS.map(([section, name]) => (
+              <button key={section} type="button" aria-disabled={move !== null} onClick={() => pick(section)}>
+                {name}
+              </button>
+            ))}
         </div>
       )}
     </main>
