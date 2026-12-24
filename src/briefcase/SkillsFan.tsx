@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react';
 import { skills } from './pages';
 
 /** The strips in fan order: the category in content.ts, a name short enough for a strip, and colours. */
@@ -69,7 +70,7 @@ export function SkillsSheet({ at, turned }: { at: number; turned: boolean }) {
           style={{ gridTemplateColumns: `repeat(${now.items.length > 6 ? 4 : 3}, minmax(0, 1fr))` }}
         >
           {now.items.map((item, i) => (
-            <li key={item}>
+            <li key={item} style={{ '--i': i } as CSSProperties}>
               <span aria-hidden="true" style={{ background: shade(now.color, i, now.items.length) }} />
               <p>{item}</p>
             </li>

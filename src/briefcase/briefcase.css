@@ -583,6 +583,22 @@ body:active {
   overflow-wrap: break-word;
 }
 
+/* The swatches are dealt one by one, in place of the fade the other folders have */
+.folder-skills .folder-turned .folder-text {
+  animation: none;
+}
+
+.folder-turned .folder-chips li {
+  animation: folder-deal 0.42s calc(var(--i) * 0.035s) cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+}
+
+@keyframes folder-deal {
+  from {
+    opacity: 0;
+    transform: translate(-34px, 18px) rotate(-5deg);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .briefcase h1,
   .side-menu,
