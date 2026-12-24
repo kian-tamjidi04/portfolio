@@ -27,7 +27,8 @@ export function BriefcasePage() {
   const backdrop = useRef<HTMLDivElement>(null);
   const setMood = useCallback((now: Mood) => {
     mood.current = now;
-    backdrop.current!.style.opacity = String(Math.max(now.dark, HUSH * now.hush));
+    // The canvas draws a few more frames after the page has gone, when the card holder takes over
+    if (backdrop.current) backdrop.current.style.opacity = String(Math.max(now.dark, HUSH * now.hush));
   }, []);
   const reducedMotion = useReducedMotion() ?? false;
 

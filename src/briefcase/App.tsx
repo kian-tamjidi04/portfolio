@@ -1,11 +1,11 @@
 import { Suspense, lazy, useSyncExternalStore } from 'react';
 
-/** Phones, held either way up. On its side, a phone is as wide as a small tablet but never as tall. */
-const phone = window.matchMedia('(max-width: 600px), (max-height: 500px) and (pointer: coarse)');
+/** Phones, upright tablets and narrow windows. A phone on its side can be wider, but is never as tall. */
+const narrow = window.matchMedia('(max-width: 900px), (max-height: 500px) and (pointer: coarse)');
 
 function watch(onChange: () => void) {
-  phone.addEventListener('change', onChange);
-  return () => phone.removeEventListener('change', onChange);
+  narrow.addEventListener('change', onChange);
+  return () => narrow.removeEventListener('change', onChange);
 }
 
 // Each is its own download, so that a screen fetches only the model that it shows
@@ -14,8 +14,8 @@ const CardHolderPage = lazy(() =>
   import('../card-holder/CardHolderPage').then((m) => ({ default: m.CardHolderPage })),
 );
 
-/** The briefcase, or on a phone the card holder. */
+/** The briefcase, or on a narrow screen the card holder. */
 export function App() {
-  const small = useSyncExternalStore(watch, () => phone.matches);
+  const small = useSyncExternalStore(watch, () => narrow.matches);
   return <Suspense fallback={null}>{small ? <CardHolderPage /> : <BriefcasePage />}</Suspense>;
 }
