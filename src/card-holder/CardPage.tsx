@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import type { CSSProperties, Ref } from 'react';
 import { folders, skills } from '../briefcase/pages';
 import type { Page, Section } from '../briefcase/pages';
-import data from './card-animations.json';
+import { METALS } from './metal';
 
 /** How far past the end a page is pulled, in pixels, for it to go back to the holder once let go. */
 const COMMIT = 90;
@@ -118,7 +118,7 @@ export function CardPage({ ref, section, ready, onPull, onRelease, onClose }: Ca
   }, [ready, onPull, onRelease, onClose]);
 
   return (
-    <main ref={ref} className="card-page" style={{ '--card': data.colours[section] } as CSSProperties}>
+    <main ref={ref} className="card-page" style={{ '--card': METALS[section].colour } as CSSProperties}>
       <div ref={scroller} className="card-page-scroller">
         <header>
           <h2 ref={heading} tabIndex={-1}>

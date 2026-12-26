@@ -9,6 +9,7 @@ import { SECTIONS } from '../briefcase/pages';
 import type { Section } from '../briefcase/pages';
 import data from './card-animations.json';
 import { EDGE, TURN, fit } from './flight';
+import { plate, studio } from './metal';
 
 /** The 3D Builds web export, compressed in the same way as the briefcase. */
 const MODEL = `${import.meta.env.BASE_URL}models/card-holder.glb`;
@@ -57,7 +58,7 @@ function facing(section: Section, yaw: number) {
   return side + 2 * Math.PI * Math.round((yaw - side) / (2 * Math.PI));
 }
 
-/** A copy of the model with its shadows on, and the cards with where they rest and which way they slide. */
+/** A copy of the model with its shadows on and its cards in metal, and where they rest and which way they slide. */
 function prepare(model: Object3D) {
   const scene = model.clone();
   scene.traverse((o) => {
@@ -77,13 +78,14 @@ function prepare(model: Object3D) {
       clear: data.clips[`${section}_out`][0].to / 1000,
     };
   });
-  return { scene, cards };
+  return { scene, cards, metal: plate(cards) };
 }
 
 export function CardHolder({ ref, start, reducedMotion, onPick, onFly, onLand }: CardHolderProps) {
   const gltf = useGLTF(MODEL);
-  const { scene, cards } = useMemo(() => prepare(gltf.scene), [gltf]);
+  const { scene, cards, metal } = useMemo(() => prepare(gltf.scene), [gltf]);
   const invalidate = useThree((three) => three.invalidate);
+  const gl = useThree((three) => three.gl);
   const spinner = useRef<Group>(null);
 
   const turn = useRef({
@@ -160,7 +162,15 @@ export function CardHolder({ ref, start, reducedMotion, onPick, onFly, onLand }:
     };
   }, [invalidate, reducedMotion]);
 
-  useEffect(() => invalidate(), [invalidate, scene]);
+  useEffect(() => {
+    const room = studio(gl);
+    for (const material of metal.materials) material.envMap = room.texture;
+    invalidate();
+    return () => {
+      room.dispose();
+      metal.dispose();
+    };
+  }, [gl, invalidate, metal]);
 
   useFrame(({ size, camera }, sinceLast) => {
     const trip = flight.current;
