@@ -1,5 +1,7 @@
 import { Color, Float32BufferAttribute, Group, Mesh, MeshStandardMaterial } from 'three';
 import type { Material, Object3D } from 'three';
+import { addGrain } from './leather';
+import type { Leather } from './leather';
 import { SECTIONS } from './pages';
 import type { Section } from './pages';
 
@@ -23,7 +25,7 @@ const TALLER = 1.15;
 const TAB_FOOT = 0.2235;
 
 /** Copies the model and readies it for the scene. */
-export function rig(model: Object3D) {
+export function rig(model: Object3D, leather: Leather) {
   const scene = model.clone(true);
   scene.traverse((o) => {
     if (!(o instanceof Mesh)) return;
@@ -33,6 +35,7 @@ export function rig(model: Object3D) {
   });
   for (const section of SECTIONS) raiseTab(scene.getObjectByName(section)!);
   const pocket = splitCardPocket(scene.getObjectByName('small_pockets')!);
+  addGrain(scene, leather);
 
   const parts = Object.fromEntries(
     SLOTS.map((slot): [Slot, Part] => {
