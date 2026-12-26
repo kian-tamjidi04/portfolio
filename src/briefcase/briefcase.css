@@ -90,9 +90,11 @@ body:has(.briefcase-dark) {
   z-index: 10;
   margin: 0;
   color: var(--label-ink);
-  font-size: 2rem;
+  /* Scales with the window, to stay clear of the open lid */
+  font-size: clamp(2.75rem, 5vw, 5.5rem);
   font-weight: 400;
   line-height: 1.1;
+  pointer-events: none;
   transition: color 0.6s ease;
 }
 
@@ -357,6 +359,33 @@ body:has(.briefcase-dark) {
   font-size: 2.2rem;
 }
 
+/* Schools stand side by side, each reading down: place, qualification, dates */
+.folder-education .folder-index {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-content: center;
+  align-items: start;
+  gap: 48px;
+}
+
+.folder-education .folder-group h2 {
+  margin-bottom: 10px;
+}
+
+/* The gap leaves room for the pencil ring */
+.folder-education .folder-pick {
+  flex-direction: column;
+  flex-wrap: nowrap;
+  align-items: flex-start;
+  justify-content: flex-start;
+  gap: 14px;
+}
+
+/* Breaks a long qualification evenly, and keeps its ring close */
+.folder-education .folder-pick > span:first-child {
+  max-width: 11em;
+}
+
 .folder-circle {
   position: absolute;
   top: -8px;
@@ -538,7 +567,10 @@ body:has(.briefcase-dark) {
   line-height: 1.1;
   cursor: pointer;
   transform-origin: 50% calc(100% - 46px);
-  transition: transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
+  filter: brightness(1);
+  transition:
+    transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1),
+    filter 0.35s ease-in-out;
 }
 
 .folder-strip[aria-pressed='true'] {
@@ -547,6 +579,20 @@ body:has(.briefcase-dark) {
 
 .folder-strip:hover {
   filter: brightness(1.05);
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .folder-strip:hover {
+    --lift: -10px;
+  }
+
+  /* Covers the gap a lifted strip leaves below it, so it doesn't drop from under the pointer */
+  .folder-strip:hover::after {
+    position: absolute;
+    inset: 100% 0 auto;
+    height: 10px;
+    content: '';
+  }
 }
 
 .folder-rivet {

@@ -46,7 +46,7 @@ export function SkillsFan({ at, onChoose }: { at: number; onChoose: (at: number)
               zIndex: 10 - Math.abs(i - at),
               background: stripes(strip.color, strip.items.length),
               color: strip.ink,
-              transform: `rotate(${(i - 2) * 14}deg) translateY(${i === at ? -22 : 0}px)`,
+              transform: `rotate(${(i - 2) * 14}deg) translateY(calc(${i === at ? -22 : 0}px + var(--lift, 0px)))`,
             }}
           >
             {strip.short}
