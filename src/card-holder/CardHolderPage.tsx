@@ -1,5 +1,7 @@
 import { Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { PointerEvent } from 'react';
+import { faEnvelope } from '@fortawesome/free-solid-svg-icons';
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { Canvas } from '@react-three/fiber';
 import { useReducedMotion } from 'framer-motion';
 import { NeutralToneMapping } from 'three';
@@ -224,7 +226,8 @@ export function CardHolderPage() {
             return (
               link && (
                 <a key={platform} href={link.href} target="_blank" rel="noreferrer">
-                  <span>{platform}</span>
+                  {link.icon ? <img src={link.icon} alt="" /> : <FontAwesomeIcon icon={faEnvelope} />}
+                  {platform}
                 </a>
               )
             );

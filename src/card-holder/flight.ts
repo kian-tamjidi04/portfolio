@@ -17,7 +17,7 @@ const [holderWidth, holderHeight] = data.holder.size_m;
 /** Where things go on a screen of this size. Distances are in metres and the card's size in pixels. */
 export function fit(width: number, height: number) {
   // Room for the name above, and for the hint and the contact links below
-  const [top, bottom] = height < 500 ? [52, 88] : [76, 124];
+  const [top, bottom] = height <= 500 ? [62, 88] : [width < 600 ? 94 : 118, 126];
   const spread = 2 * Math.tan(MathUtils.degToRad(FOV / 2));
   // Pixels to the metre, for the holder and for a card in front of it as it turns
   const scale = Math.min((height - top - bottom) / holderHeight, (0.76 * width) / holderWidth);
