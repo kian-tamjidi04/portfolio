@@ -30,8 +30,9 @@ export function Table() {
     [wood, haze],
   );
 
+  // Drawn before other see-through things, like the business card. Sorted by its distance, it can end up painted over them.
   return (
-    <mesh rotation-x={-Math.PI / 2} receiveShadow>
+    <mesh rotation-x={-Math.PI / 2} renderOrder={-1} receiveShadow>
       <planeGeometry args={[SIZE, SIZE]} />
       <meshStandardMaterial map={wood} alphaMap={haze} transparent roughness={0.72} />
     </mesh>
