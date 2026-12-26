@@ -4,11 +4,11 @@ import { folders, skills } from '../briefcase/pages';
 import type { Page, Section } from '../briefcase/pages';
 import data from './card-animations.json';
 
-/** How far past the end a page is pulled, in pixels, before it goes back to the holder. */
+/** How far past the end a page is pulled, in pixels, for it to go back to the holder once let go. */
 const COMMIT = 90;
 /** A pause in scrolling, in milliseconds, that makes the next scroll a new one. */
 const PAUSE = 220;
-/** How long a wheel can rest between steps, in milliseconds, before the page springs back. */
+/** How long a wheel can rest between steps, in milliseconds, before that counts as letting go. */
 const REST = 400;
 
 interface CardPageProps {
@@ -21,7 +21,7 @@ interface CardPageProps {
   onClose: () => void;
 }
 
-/** A section as an ordinary page. Scrolling on past the end, or down from the top, puts it back. */
+/** A section as an ordinary page. Pulling on past the end, or down from the top, and letting go puts it back. */
 export function CardPage({ ref, section, ready, onPull, onRelease, onClose }: CardPageProps) {
   const scroller = useRef<HTMLDivElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -39,17 +39,24 @@ export function CardPage({ ref, section, ready, onPull, onRelease, onClose }: Ca
     let gone = false;
     const pull = (pixels: number) => {
       if (gone) return;
+      const share = Math.max(0, pixels) / COMMIT;
+      // It follows as far as it has to go, and then ever less, while it is held
+      onPull(share < 1 ? share : 2 - Math.exp(1 - share));
+    };
+    const letGo = (pixels: number) => {
+      if (gone) return;
       gone = pixels >= COMMIT;
       if (gone) onClose();
-      else onPull(Math.max(0, pixels) / COMMIT);
+      else onRelease();
     };
 
     // Only a touch that starts at the end can pull, so a scroll's own momentum never closes the page
-    let touch: { x: number; y: number; end: boolean; top: boolean; way: number | null } | null = null;
+    let touch: { x: number; y: number; end: boolean; top: boolean; way: number | null; pulled: number } | null = null;
     const onStart = (e: TouchEvent) => {
+      if (touch?.way) letGo(0); // a second finger calls it off
       const { clientX: x, clientY: y } = e.touches[0];
       const alone = e.touches.length === 1 && getSelection()?.isCollapsed !== false;
-      touch = alone ? { x, y, end: atEnd(), top: atTop(), way: null } : null;
+      touch = alone ? { x, y, end: atEnd(), top: atTop(), way: null, pulled: 0 } : null;
     };
     const onMove = (e: TouchEvent) => {
       if (!touch) return;
@@ -62,14 +69,20 @@ export function CardPage({ ref, section, ready, onPull, onRelease, onClose }: Ca
       }
       if (!touch.way) return;
       if (e.cancelable) e.preventDefault();
-      pull(up * touch.way);
+      touch.pulled = up * touch.way;
+      pull(touch.pulled);
     };
     const onEnd = () => {
-      if (touch?.way && !gone) onRelease();
+      if (touch?.way) letGo(touch.pulled);
+      touch = null;
+    };
+    const onCancel = () => {
+      if (touch?.way) letGo(0);
       touch = null;
     };
 
-    // The same for a wheel or trackpad, which has to pause at the end first
+    // The same for a wheel or trackpad, which has to pause at the end first. Neither says when it is let
+    // go, so that is when it comes to rest. Scrolling back before then keeps the page open.
     let last = 0;
     let armed = false;
     let wheeled = 0;
@@ -78,27 +91,28 @@ export function CardPage({ ref, section, ready, onPull, onRelease, onClose }: Ca
       const down = atEnd() && e.deltaY > 0;
       if (e.timeStamp - last > PAUSE) armed = down;
       last = e.timeStamp;
-      if (!armed || !down || e.ctrlKey) return;
-      wheeled += e.deltaY * 0.5;
+      if (e.ctrlKey || !(wheeled > 0 || (armed && down))) return;
+      e.preventDefault();
+      wheeled = Math.min(Math.max(0, wheeled + e.deltaY * 0.5), 2 * COMMIT);
       pull(wheeled);
       clearTimeout(timer);
       timer = window.setTimeout(() => {
+        letGo(wheeled);
         wheeled = 0;
-        if (!gone) onRelease();
       }, REST);
     };
 
     el.addEventListener('touchstart', onStart, { passive: true });
     el.addEventListener('touchmove', onMove, { passive: false });
     el.addEventListener('touchend', onEnd);
-    el.addEventListener('touchcancel', onEnd);
-    el.addEventListener('wheel', onWheel, { passive: true });
+    el.addEventListener('touchcancel', onCancel);
+    el.addEventListener('wheel', onWheel, { passive: false });
     return () => {
       clearTimeout(timer);
       el.removeEventListener('touchstart', onStart);
       el.removeEventListener('touchmove', onMove);
       el.removeEventListener('touchend', onEnd);
-      el.removeEventListener('touchcancel', onEnd);
+      el.removeEventListener('touchcancel', onCancel);
       el.removeEventListener('wheel', onWheel);
     };
   }, [ready, onPull, onRelease, onClose]);

@@ -20,7 +20,7 @@ const TIP = 0.4;
 const TAP = 8;
 /** Seconds to become a page, to go back, and to fade when motion is reduced. */
 const TIME = { open: 1.35, close: 1.1, spring: 0.25, fade: 0.25 };
-/** How far back a page can be pulled before it goes, as a share of the whole journey. */
+/** How far back a page has to be pulled for it to go, as a share of the whole journey. */
 const PULL = 0.12 * (1 - EDGE);
 
 export interface CardHolderHandle {
@@ -32,7 +32,7 @@ export interface CardHolderHandle {
   show: (section: Section) => void;
   open: (section: Section) => void;
   close: () => void;
-  /** Draws an open page part of the way back, from 0 to 1. */
+  /** Draws an open page part of the way back. From 1 it goes back when let go, and it can be drawn to 2. */
   pull: (share: number) => void;
   /** Lets a pulled page spring open again. */
   release: () => void;
