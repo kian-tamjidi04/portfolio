@@ -3,7 +3,7 @@ import type { CardType, ExternalLink, PortfolioCard } from '../content';
 
 /*
  * Lays the live site's text (src/content.ts) out as folder pages. No copy is written here, apart
- * from the two About headings, which the live page also keeps outside content.ts.
+ * from the heading over the favourites.
  */
 
 function cardOf<T extends CardType>(type: T) {
@@ -42,8 +42,10 @@ export const skills = cardOf('skills');
 export const name = hero.name;
 export const links = cardOf('social').links;
 
-const vision = cardOf('vision');
 export const subtitle = hero.subtitle;
+
+/** What the luggage tag says. The bio's last line is left out, as it points to a card on the live page. */
+export const aboutMe = { title: about.title, bio: about.bio.slice(0, -1), favourites: about.favourites };
 
 /** Puts neighbouring items with the same heading together. */
 function grouped<T>(items: T[], headingOf: (item: T) => string, pageOf: (item: T) => Page) {
@@ -66,9 +68,12 @@ export const folders: Record<Section, Folder> = {
     groups: [
       {
         pages: [
-          { row: about.title, title: about.title, place: hero.subtitle, points: about.bio },
-          { row: 'Things I believe', title: 'Things I believe', points: about.beliefs },
-          { row: 'Hobbies', title: 'Hobbies', points: about.hobbies },
+          { row: about.title, title: about.title, place: hero.subtitle, points: aboutMe.bio },
+          {
+            row: 'Favourites',
+            title: 'Favourites',
+            points: about.favourites.map(({ label, value }) => `${label}: ${value}`),
+          },
         ],
       },
     ],
@@ -140,9 +145,3 @@ export const folders: Record<Section, Folder> = {
     ),
   },
 };
-
-/** The luggage tag's pages: the About folder's, and the live site's Vision card. */
-export const tagPages: Page[] = [
-  ...folders.about.groups.flatMap((g) => g.pages.map((page) => ({ ...page, place: undefined }))),
-  { row: vision.title, title: vision.title, points: vision.body, more: { title: 'Goals', points: vision.goals } },
-];

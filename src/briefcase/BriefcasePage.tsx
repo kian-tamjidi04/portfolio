@@ -92,13 +92,6 @@ export function BriefcasePage() {
     if (state !== 'shut' && state !== 'open') setQueue([caseOpen ? 'shut' : 'open']);
   };
 
-  /** Puts the tag back and brings out the business card, from inside the case. */
-  const contact = () => {
-    if (move) return;
-    pick('case');
-    setQueue(caseOpen ? ['card'] : ['open', 'card']);
-  };
-
   const out = state === 'shut' || state === 'open' || state === 'card' ? null : state;
   const reading = out ?? (last && last !== 'card' && move?.clip === `${last}_return` ? last : null);
 
@@ -150,7 +143,6 @@ export function BriefcasePage() {
               onHoverSwatch={setHoveredSwatch}
               onSwatch={setSwatch}
               onPick={pick}
-              onContact={contact}
               onDone={done}
             />
             <Lights mood={mood} />
@@ -184,7 +176,11 @@ export function BriefcasePage() {
               aria-disabled={move !== null}
               onClick={() => pick('case')}
             >
-              {out ? `Put ${folders[out].tab} back` : 'Put the card back'}
+              {out === 'about'
+                ? `Close the ${folders.about.tab} tag`
+                : out
+                  ? `Put ${folders[out].tab} back`
+                  : 'Put the card back'}
             </button>
           )}
           <SideMenu

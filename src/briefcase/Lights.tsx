@@ -6,6 +6,7 @@ import type { DirectionalLight, HemisphereLight, SpotLight } from 'three';
 import data from './animations.json';
 import { HUSH } from './mood';
 import type { Mood } from './mood';
+import { OPEN_TAG } from './rig';
 
 /** Each light's brightness in the lit room, and with the room dark around what is out. */
 const ROOM = { reflections: 0.45, sky: 0.5, sun: 1.7, spot: 0 };
@@ -14,12 +15,14 @@ const DARK = { reflections: 0.1, sky: 0.08, sun: 0.12, spot: 4.2 };
 /**
  * Where the spotlight points, how far up and forward of there it hangs, and how wide its beam is.
  * The card's is narrower, and shines the way the camera looks, so that the card hides its own shadow.
+ * The tag's hangs over the table, just far enough forward for the handle's shadow to fall away from the tag.
+ * It is weaker, as the pale table faces it squarely, and would outshine the tag and the name in the corner.
  */
 const BEAMS = {
-  folder: { target: data.cameras.folder.target, up: 1.15, forward: 0.85, angle: 0.27 },
-  card: { target: data.cameras.card.target, up: 0.3, forward: 1.4, angle: 0.075 },
-  tag: { target: data.cameras.about.target, up: 0.75, forward: 1.1, angle: 0.13 },
-  swatches: { target: data.cameras.skills.target, up: 0.75, forward: 1.1, angle: 0.15 },
+  folder: { target: data.cameras.folder.target, up: 1.15, forward: 0.85, angle: 0.27, strength: 1 },
+  card: { target: data.cameras.card.target, up: 0.3, forward: 1.4, angle: 0.075, strength: 1 },
+  tag: { target: OPEN_TAG, up: 1.25, forward: 0.3, angle: 0.108, strength: 0.72 },
+  swatches: { target: data.cameras.skills.target, up: 0.75, forward: 1.1, angle: 0.15, strength: 1 },
 };
 
 /** Daylight, which gives way to a spotlight on what is out. */
@@ -36,8 +39,8 @@ export function Lights({ mood }: { mood: RefObject<Mood> }) {
     scene.environmentIntensity = level('reflections');
     sky.current!.intensity = level('sky');
     sun.current!.intensity = level('sun');
-    lamp.current!.intensity = level('spot');
-    const { target, up, forward, angle } = BEAMS[lit];
+    const { target, up, forward, angle, strength } = BEAMS[lit];
+    lamp.current!.intensity = level('spot') * strength;
     const x = lit === 'tag' || lit === 'swatches' ? target[0] : 0;
     const [, y, z] = target;
     aim.position.set(x, y, z);

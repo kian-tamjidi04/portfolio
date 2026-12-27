@@ -29,7 +29,7 @@ export function CardLinks({ scene }: { scene: Object3D }) {
   });
 
   return createPortal(
-    <Html calculatePosition={atCorner} zIndexRange={[5, 0]} pointerEvents="none">
+    <Html calculatePosition={atCorner} zIndexRange={[5, 0]} style={{ pointerEvents: 'none' }}>
       <nav ref={mount} className="card-links" aria-label="Contact" style={{ width, height }}>
         {['LinkedIn', 'Email', 'GitHub'].map((printed) => {
           const link = links.find((l) => l.platform === printed);

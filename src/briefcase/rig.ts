@@ -1,13 +1,15 @@
 import { BoxGeometry, Color, Float32BufferAttribute, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, Vector3 } from 'three';
 import type { Material, Object3D } from 'three';
+import { embossTag } from './emboss';
 import { coarsenGrain } from './leather';
-import { SECTIONS } from './pages';
+import { printMonogram } from './monogram';
 import type { Section } from './pages';
 import { Swatches } from './swatches';
 
-/** What can come out of the case, or off its handle. */
+/** What can come out of the case, or open on its handle. */
 export type Slot = 'card' | Section;
-export const SLOTS: Slot[] = [...SECTIONS, 'card'];
+/** All of them, in the order of the side menu. */
+export const SLOTS: Slot[] = ['card', 'about', 'experience', 'education', 'projects', 'certifications', 'skills'];
 
 /** The sections that are folders, from front to back. */
 export const FOLDERS = ['experience', 'education', 'projects', 'certifications'] as const;
@@ -43,6 +45,9 @@ const TAB_FOOT = 0.2235;
 /** How far each folder stands above and behind the one in front, in the model and here, in metres. */
 const STEP = { model: { up: 0.017, back: 0.011 }, here: { up: 0.0095, back: 0.0085 } };
 
+/** The middle of the two cards in the tag, once it lies open on the table. In metres. */
+export const OPEN_TAG = [-0.0705, 0.0064, 0.31] as const;
+
 /** Room around the tag that still counts as on it, as it is small on the screen. In metres. */
 const TAG_REACH = [0.115, 0.05, 0.15] as const;
 
@@ -57,12 +62,25 @@ export function rig(model: Object3D) {
   for (const section of FOLDERS) raiseTab(scene.getObjectByName(section)!);
   const pockets = splitPockets(scene.getObjectByName('small_pockets')!);
   coarsenGrain(scene);
+  printMonogram(scene.getObjectByName('business_card')!);
+
+  // Everything on the handle's hinge, to swing it with, beside the model's own pose
+  const grip = new Group();
+  const hinge = scene.getObjectByName('handle_pivot')!;
+  grip.add(...hinge.children);
+  hinge.add(grip);
 
   const tag = scene.getObjectByName('about_tag')!;
   const reach = new Mesh(new BoxGeometry(...TAG_REACH), new MeshBasicMaterial());
   reach.visible = false; // not drawn, but the pointer still finds it
   tag.add(reach);
 
+  /** What is lit up along with each thing. */
+  const beside: Partial<Record<Slot, Object3D[]>> = {
+    skills: [pockets.skills],
+    card: [pockets.card],
+    about: [scene.getObjectByName('tag_strap')!],
+  };
   const parts = Object.fromEntries(
     SLOTS.map((slot): [Slot, Part] => {
       const object = scene.getObjectByName(objectName(slot))!;
@@ -78,12 +96,14 @@ export function rig(model: Object3D) {
           nudge,
           settle: new Vector3(0, STEP.here.back - STEP.model.back, STEP.here.up - STEP.model.up).multiplyScalar(place),
           hinge: isFolder(slot) ? scene.getObjectByName(`${slot}_cover_pivot`) : undefined,
-          materials: ownMaterials(slot === 'card' || slot === 'skills' ? [object, pockets[slot]] : [object]),
+          materials: ownMaterials([object, ...(beside[slot] ?? [])]),
         },
       ];
     }),
   ) as Record<Slot, Part>;
-  return { scene, parts, swatches: new Swatches(scene) };
+  const embossed = embossTag(scene.getObjectByName('tag_flap')!);
+  parts.about.materials.push({ material: embossed, color: embossed.color.clone() });
+  return { scene, parts, grip, swatches: new Swatches(scene) };
 }
 
 /** Makes a folder's tab and label taller. The lettering keeps its shape, in the middle of the label. */

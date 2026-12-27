@@ -11,7 +11,7 @@ import { FolderPages } from './FolderPages';
 import { HUSH } from './mood';
 import type { Mood } from './mood';
 import type { Section } from './pages';
-import { SLOTS, isFolder, rig } from './rig';
+import { OPEN_TAG, SLOTS, isFolder, rig } from './rig';
 import type { Slot } from './rig';
 import { swatchOf } from './swatches';
 import { TagPages } from './TagPages';
@@ -45,9 +45,13 @@ const SHOTS = {
 };
 /** Room to leave around an open folder, in metres. */
 const SPREAD = { width: 0.67, height: 0.31 };
-const TAG_SPREAD = { width: 0.2, height: 0.156 };
-/** How far above the middle of the tag's cards to look, to take in its loop. In metres. */
-const TAG_LOOP = 0.013;
+const TAG_SPREAD = { width: 0.2, height: 0.17 };
+/** How far towards the case from the middle of the tag's cards to look, to take in its strap and the handle. In metres. */
+const TAG_STRAP = 0.02;
+/** How far from straight down the tag is seen, in radians. At exactly 0, the camera wouldn't know which way is up. */
+const OVERHEAD = 0.001;
+/** How much sooner the tag opens than in the model, where it first comes off the handle. In seconds. */
+const SOONER = 0.45;
 const FAN_SPREAD = { width: 0.3, height: 0.25 };
 /** The middle of the hanging and standing swatches, from their rivet. In metres. */
 const FAN_MIDDLE = new Vector3(0.012, 0, 0.002);
@@ -56,13 +60,20 @@ const FAN_MIDDLE = new Vector3(0.012, 0, 0.002);
  * a folder would cover the labels behind it, which a pointer coming from below is trying to reach.
  */
 const LIFT = { folder: 0.0035, card: 0.016, skills: 0.009 };
-/** How far the tag swings up off the table for a pointer, in radians, and where it is tied on, in metres from its middle. */
-const SWING = MathUtils.degToRad(9);
-const TIE = new Vector3(0, 0, -0.055);
+/**
+ * For a pointer, the handle swings up and the tag hangs from it, facing the viewer. How far the handle swings and the
+ * tag leans, in radians, and how much larger the tag gets. Together they keep its foot just off the table, where the
+ * pointer is.
+ */
+const HOLD_UP = { handle: MathUtils.degToRad(62), tag: MathUtils.degToRad(40), larger: 0.15 };
+/** Where the tag is tied on, in metres from its middle. */
+const TIE = new Vector3(0, -0.0224, -0.0502);
+/** The spring that the tag comes up on, which carries it a touch too far, and how much it bounces on the table. */
+const SPRING = { stiffness: 110, damping: 14, bounce: 0.2, step: 1 / 240 };
 /** How far the card leans away from a pointer at its edge, in radians. */
 const TILT = MathUtils.degToRad(4);
 /** When the light changes, in seconds from the start of a clip: as a folder's cover swings, or the card rises. */
-const DIM = { folder: [1.0, 1.95], card: [0.5, 1.4], tag: [0.6, 1.5], swatches: [0.7, 1.6] };
+const DIM = { folder: [1.0, 1.95], card: [0.5, 1.4], tag: [0.3, 1.2], swatches: [0.7, 1.6] };
 /** When the swatches are let go, in seconds from the start of their clip. */
 const DROP = 0.95;
 const BRIGHTEN = [0, 0.7];
@@ -104,8 +115,6 @@ interface BriefcaseProps {
   onHoverSwatch: (swatch: number | null) => void;
   onSwatch: (swatch: number) => void;
   onPick: (pick: Pick) => void;
-  /** Follows the tag's link to the business card. */
-  onContact: () => void;
   onDone: () => void;
 }
 
@@ -123,12 +132,11 @@ export function Briefcase({
   onHoverSwatch,
   onSwatch,
   onPick,
-  onContact,
   onDone,
 }: BriefcaseProps) {
   const gltf = useGLTF(MODEL);
-  const { scene, parts, swatches } = useMemo(() => rig(gltf.scene), [gltf]);
-  const clips = useMemo(() => gltf.animations.map(withoutFan), [gltf]);
+  const { scene, parts, grip, swatches } = useMemo(() => rig(gltf.scene), [gltf]);
+  const clips = useMemo(() => gltf.animations.map(adapt), [gltf]);
   const { actions, mixer } = useAnimations(clips, scene);
 
   useEffect(() => {
@@ -168,6 +176,7 @@ export function Briefcase({
   const lean = useRef({ x: 0, y: 0 });
   // How far each thing is lifted for the pointer, from 0 to 1
   const lifts = useRef(Object.fromEntries(SLOTS.map((slot) => [slot, 0])) as Record<Slot, number>);
+  const tagSpeed = useRef(0);
   // Lifts what the pointer is on, keeps an opening folder centred, and sets how dark the room is
   useFrame(({ camera, gl, invalidate }, sinceLast) => {
     const delta = Math.min(sinceLast, 0.05); // the first frame after a rest would jump
@@ -177,6 +186,26 @@ export function Briefcase({
       if (reducedMotion || Math.abs(to - from) < 0.002) return to;
       settling = true;
       return MathUtils.damp(from, to, speed, delta);
+    };
+
+    /** Lifts the tag as if by its handle, and sets it down again. */
+    const spring = (from: number, to: number) => {
+      if (reducedMotion || (Math.abs(to - from) < 0.002 && Math.abs(tagSpeed.current) < 0.02)) {
+        tagSpeed.current = 0;
+        return to;
+      }
+      settling = true;
+      let at = from;
+      for (let left = delta; left > 0; left -= SPRING.step) {
+        const dt = Math.min(SPRING.step, left);
+        tagSpeed.current += ((to - at) * SPRING.stiffness - tagSpeed.current * SPRING.damping) * dt;
+        at += tagSpeed.current * dt;
+        if (at < 0) {
+          at = 0;
+          tagSpeed.current *= -SPRING.bounce;
+        }
+      }
+      return at;
     };
 
     hush.current = ease(hush.current, up ? 1 : 0);
@@ -191,7 +220,7 @@ export function Briefcase({
 
     for (const slot of SLOTS) {
       const part = parts[slot];
-      const lift = (lifts.current[slot] = ease(lifts.current[slot], slot === up ? 1 : 0));
+      const lift = (lifts.current[slot] = (slot === 'about' ? spring : ease)(lifts.current[slot], slot === up ? 1 : 0));
       if (part.hinge) {
         // The cover swings out to the left, so the folder moves right by half as much
         const swung = 1 - part.hinge.quaternion.w ** 2;
@@ -201,10 +230,12 @@ export function Briefcase({
           .set(-part.hinge.position.x * swung, 0, lift * LIFT.folder)
           .addScaledVector(part.settle, 1 - away);
       } else if (slot === 'about') {
-        // Swings from where it is tied to the handle
-        part.nudge.quaternion.setFromAxisAngle(SIDEWAYS, -lift * SWING);
+        grip.quaternion.setFromAxisAngle(SIDEWAYS, -lift * HOLD_UP.handle);
+        // Turns and grows from where it is tied to the handle
+        part.nudge.quaternion.setFromAxisAngle(SIDEWAYS, lift * (HOLD_UP.handle + HOLD_UP.tag));
+        part.nudge.scale.setScalar(1 + lift * HOLD_UP.larger);
         tie.copy(TIE).add(part.home);
-        part.nudge.position.copy(tie).sub(tie.applyQuaternion(part.nudge.quaternion));
+        part.nudge.position.copy(tie).sub(tie.multiply(part.nudge.scale).applyQuaternion(part.nudge.quaternion));
       } else if (slot === 'skills') part.nudge.position.set(0, 0, lift * LIFT.skills);
       else part.nudge.position.set(lift * LIFT.card, 0, 0);
       // Makes up for the light that the rest of the case loses
@@ -278,10 +309,10 @@ export function Briefcase({
         .sub(aim)
         .multiplyScalar(standBack(aspect));
     } else if (state === 'about') {
-      const { target, position } = data.cameras.about;
-      aim.fromArray(target);
-      goal.fromArray(position).sub(aim).setLength(distanceFor(TAG_SPREAD, camera as PerspectiveCamera, aspect));
-      aim.y += TAG_LOOP;
+      // From above, as it opens where it lies
+      aim.fromArray(OPEN_TAG);
+      aim.z -= TAG_STRAP;
+      goal.setFromSphericalCoords(distanceFor(TAG_SPREAD, camera as PerspectiveCamera, aspect), OVERHEAD, 0);
     } else if (state === 'skills') {
       // Square on to the swatches
       const fan = parts.skills.object;
@@ -346,7 +377,7 @@ export function Briefcase({
         }}
       />
       {isFolder(reading) && <FolderPages key={reading} section={reading} scene={scene} open={!move} />}
-      {reading === 'about' && <TagPages scene={scene} open={!move} onContact={onContact} />}
+      {reading === 'about' && <TagPages scene={scene} open={!move} />}
       {state === 'card' && !move && <CardLinks scene={scene} />}
       <OrbitControls
         ref={controls}
@@ -354,7 +385,8 @@ export function Briefcase({
         // Dragging takes over from a reset
         onStart={() => (resetsDone.current = resets)}
         zoomToCursor
-        minDistance={BOUNDS.nearest}
+        // What is out is seen from closer up, and the camera shouldn't jump back as it leaves
+        minDistance={move || reading || state === 'card' ? 0 : BOUNDS.nearest}
         maxDistance={BOUNDS.furthest * standBack(aspect)}
         maxPolarAngle={BOUNDS.lowest}
         minAzimuthAngle={-turn}
@@ -372,10 +404,12 @@ function distanceFor({ width, height }: { width: number; height: number }, { fov
   return Math.max(width / aspect, height) / 2 / Math.tan((fov * Math.PI) / 360);
 }
 
-/** Takes the swatches' own turning out of a clip, as they swing by themselves. */
-function withoutFan(clip: AnimationClip) {
+/** Takes out of a clip the swatches' own turning, as they swing by themselves, and the tag coming off the handle. */
+function adapt(clip: AnimationClip) {
   const rest = clip.clone();
-  rest.tracks = rest.tracks.filter((track) => !/^skills_[a-z]+_pivot\./.test(track.name));
+  rest.tracks = rest.tracks.filter((track) => !/^(skills_[a-z]+_pivot|about_tag)\./.test(track.name));
+  // The clip still lasts as long, which gives the camera time to arrive
+  if (clip.name === 'about_open') for (const track of rest.tracks) track.shift(-SOONER);
   return rest;
 }
 

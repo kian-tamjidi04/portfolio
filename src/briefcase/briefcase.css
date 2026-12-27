@@ -17,22 +17,6 @@
   --ink-muted: #6b4a35;
   --pencil: #b5402f;
   --link: #8f2c1d;
-  --pen-result: linear-gradient(
-    100deg,
-    rgba(244, 205, 92, 0) 0,
-    #f4cd5c 6px,
-    #f7d978 55%,
-    #f4cd5c calc(100% - 5px),
-    rgba(244, 205, 92, 0) 100%
-  );
-  --pen-skill: linear-gradient(
-    100deg,
-    rgba(164, 203, 217, 0) 0,
-    #a9cedb 6px,
-    #b9d8e2 55%,
-    #a9cedb calc(100% - 5px),
-    rgba(164, 203, 217, 0) 100%
-  );
 }
 
 * {
@@ -264,6 +248,8 @@ body:has(.briefcase-dark) {
 /* ─── An open folder ───────────────────────────────────────── */
 .folder {
   display: flex;
+  /* Its wrapper takes none, as that lies over the corner of the window rather than the page */
+  pointer-events: auto;
   cursor: default;
 }
 
@@ -422,6 +408,18 @@ body:has(.briefcase-dark) {
   flex: 1;
   flex-direction: column;
   min-height: 0;
+  /* For pages with more on them than fits */
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.folder-text > * {
+  flex-shrink: 0;
+}
+
+.folder-text:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
 }
 
 .folder-sheet h2 {
@@ -488,24 +486,9 @@ body:has(.briefcase-dark) {
   text-underline-offset: 4px;
 }
 
-.folder-ink {
-  background: var(--pen-result) no-repeat 0 60% / 100% 88%;
-  color: inherit;
-  -webkit-box-decoration-break: clone;
-  box-decoration-break: clone;
-}
-
-.folder-ink-skill {
-  background-image: var(--pen-skill);
-}
-
 /* Only after a choice, so that the first page is simply there */
 .folder-turned .folder-text {
   animation: folder-fade 0.7s linear;
-}
-
-.folder-turned .folder-ink {
-  animation: folder-sweep 0.6s calc(0.35s + var(--i) * 0.12s) ease-out backwards;
 }
 
 /* From top to bottom: a soft edge travels down the text */
@@ -520,87 +503,80 @@ body:has(.briefcase-dark) {
   }
 }
 
-@keyframes folder-sweep {
-  from {
-    background-size: 0% 88%;
-  }
-}
-
 /* ─── The luggage tag, which holds two small cards ─────────── */
 .tag-photo,
-.folder-tag .folder-sheet {
+.tag-words {
   flex: 1;
+  display: flex;
+  flex-direction: column;
   min-width: 0;
-  padding: 26px 32px 18px;
+  overflow: hidden;
   border-radius: 14px;
   background: var(--paper);
-  box-shadow: none;
 }
 
 .tag-photo {
-  display: flex;
-  flex-direction: column;
   align-items: center;
+  padding-bottom: 20px;
 }
 
 .tag-photo img {
-  width: 214px;
-  height: 224px;
-  border-radius: 8px;
+  flex: 1;
+  width: 100%;
+  min-height: 0;
   object-fit: cover;
+  object-position: top;
 }
 
-.tag-photo > h2 {
-  margin: 12px 0 0;
-  font-size: 2.3rem;
+.tag-photo h2 {
+  margin: 14px 0 0;
+  font-size: 2.7rem;
   line-height: 1.1;
 }
 
-.tag-photo > p {
+.tag-photo p {
   margin: 2px 0 0;
   color: var(--ink-muted);
-  font-size: 1.25rem;
-}
-
-.folder-tag .folder-index {
-  align-self: stretch;
-  justify-content: flex-end;
-  padding: 0 24px;
-}
-
-.folder-tag .folder-index > div {
-  border-top: 1px solid var(--rule);
-  padding-top: 8px;
-}
-
-.folder-tag .folder-pick {
-  min-height: 50px;
   font-size: 1.45rem;
 }
 
-.folder-tag .folder-sheet ul {
-  gap: 10px;
-  margin-top: 14px;
-  font-size: 1.32rem;
+.tag-words {
+  padding: 30px 36px;
+}
+
+.tag-words h2 {
+  margin: 0;
+  font-size: 2.5rem;
+  line-height: 1.1;
+}
+
+.tag-words p {
+  text-wrap: pretty;
+  margin: 14px 0 0;
+  font-size: 1.45rem;
   line-height: 1.32;
 }
 
-.folder-tag .folder-foot button {
-  min-height: 44px;
-  padding: 4px 0;
-  border: 0;
-  background: none;
-  color: var(--link);
-  font: inherit;
-  font-size: 1.3rem;
-  text-decoration: underline;
-  text-underline-offset: 4px;
-  cursor: pointer;
+.tag-words dl {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: auto 0 0;
+  padding-top: 18px;
+  border-top: 1px solid var(--rule);
 }
 
-.folder-tag button:focus-visible {
-  outline: 3px solid var(--ink);
-  outline-offset: 2px;
+.tag-words dt {
+  color: var(--ink-muted);
+  font-size: 1.15rem;
+  font-weight: 400;
+  line-height: 1.2;
+}
+
+.tag-words dd {
+  margin: 0;
+  font-size: 1.55rem;
+  line-height: 1.2;
 }
 
 /* ─── Skills: beside the fan of swatches ───────────────────── */

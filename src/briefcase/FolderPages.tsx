@@ -1,10 +1,9 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import type { CSSProperties, ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { createPortal, useFrame, useThree } from '@react-three/fiber';
 import { Html } from '@react-three/drei';
 import { Object3D, Vector3 } from 'three';
 import data from './animations.json';
-import { highlight } from './highlights';
 import { inert } from './inert';
 import { folders } from './pages';
 import { atCorner, pin } from './pin';
@@ -53,6 +52,7 @@ export function FolderPages({ section, scene, open }: FolderPagesProps) {
       width={800}
       className={`folder-${section}`}
       label={tab}
+      leftLabel={`${tab}: index`}
       left={<Index groups={groups} chosen={pages[at]} onChoose={(page) => choose(pages.indexOf(page))} />}
       right={<Sheet page={pages[at]} turned={turned} />}
     />
@@ -72,6 +72,7 @@ interface SpreadProps {
   open: boolean;
   className: string;
   label: string;
+  leftLabel: string;
   left: ReactNode;
   right: ReactNode;
 }
@@ -80,7 +81,7 @@ interface SpreadProps {
  * Two facing pages, fixed to the inside of a cover and to what is under it in the 3D scene, so they
  * come into view as the cover swings.
  */
-export function Spread({ paper, hinge, inside, cover, size, width, open, className, label, ...pages }: SpreadProps) {
+export function Spread({ paper, hinge, inside, cover, size, width, open, className, label, leftLabel, ...pages }: SpreadProps) {
   const left = useRef<HTMLElement>(null);
   const right = useRef<HTMLElement>(null);
   const invalidate = useThree((three) => three.invalidate);
@@ -123,15 +124,15 @@ export function Spread({ paper, hinge, inside, cover, size, width, open, classNa
   return (
     <>
       {createPortal(
-        <Html calculatePosition={atCorner} zIndexRange={[5, 0]}>
-          <section ref={left} tabIndex={-1} aria-label={`${label}: index`} {...shared}>
+        <Html calculatePosition={atCorner} zIndexRange={[5, 0]} style={{ pointerEvents: 'none' }}>
+          <section ref={left} tabIndex={-1} aria-label={leftLabel} {...shared}>
             {pages.left}
           </section>
         </Html>,
         inside,
       )}
       {createPortal(
-        <Html calculatePosition={atCorner} zIndexRange={[5, 0]}>
+        <Html calculatePosition={atCorner} zIndexRange={[5, 0]} style={{ pointerEvents: 'none' }}>
           <section ref={right} aria-label={label} aria-live="polite" {...shared}>
             {pages.right}
           </section>
@@ -153,7 +154,7 @@ interface IndexProps {
   onChoose: (page: Page) => void;
 }
 
-export function Index({ groups, chosen, onChoose }: IndexProps) {
+function Index({ groups, chosen, onChoose }: IndexProps) {
   const flat = groups.every((g) => !g.heading);
   return (
     <div className={`folder-index${flat ? ' folder-flat' : ''}`}>
@@ -203,9 +204,9 @@ function PencilCircle() {
   );
 }
 
-export function Sheet({ page, turned, children }: { page: Page; turned: boolean; children?: ReactNode }) {
+function Sheet({ page, turned }: { page: Page; turned: boolean }) {
   return (
-    // A new key replays the fade and the highlighter
+    // A new key replays the fade, and goes back to the top
     <article key={page.row} className={`folder-sheet${turned ? ' folder-turned' : ''}`}>
       <div className="folder-text">
         <h2>{page.title}</h2>
@@ -227,7 +228,6 @@ export function Sheet({ page, turned, children }: { page: Page; turned: boolean;
             ))}
           </div>
         )}
-        {children}
       </div>
     </article>
   );
@@ -237,17 +237,7 @@ function Points({ points }: { points: string[] }) {
   return (
     <ul>
       {points.map((point) => (
-        <li key={point}>
-          {highlight(point).map(({ text, pen }, i) =>
-            pen ? (
-              <mark key={i} className={`folder-ink folder-ink-${pen}`} style={{ '--i': i } as CSSProperties}>
-                {text}
-              </mark>
-            ) : (
-              text
-            ),
-          )}
-        </li>
+        <li key={point}>{point}</li>
       ))}
     </ul>
   );

@@ -18,6 +18,7 @@ import {
   Vector2,
 } from 'three';
 import type { BufferGeometry, Object3D, WebGLRenderer } from 'three';
+import { fillLetters } from '../briefcase/letters';
 import type { Section } from '../briefcase/pages';
 import data from './card-animations.json';
 
@@ -104,22 +105,12 @@ function lettering(text: BufferGeometry, label: BufferGeometry, side: number) {
   const lift = 1 - INSET - CAPITALS - (label.boundingBox!.min.y + BASELINE);
 
   const { position } = text.attributes;
-  const index = text.index!;
-  const x = (i: number) => (position.getX(i) * side + shift + HALF_WIDTH) * DETAIL;
-  const y = (i: number) => (BAND.top - position.getY(i) - lift) * DETAIL;
-  // One path, so that no seams show between the triangles
-  context.beginPath();
-  for (let i = 0; i < index.count; i += 3) {
-    const [a, b, c] = [index.getX(i), index.getX(i + 1), index.getX(i + 2)];
-    // Only those that face the viewer. The others would cancel them out.
-    if ((x(b) - x(a)) * (y(c) - y(a)) - (x(c) - x(a)) * (y(b) - y(a)) >= 0) continue;
-    context.moveTo(x(a), y(a));
-    context.lineTo(x(b), y(b));
-    context.lineTo(x(c), y(c));
-    context.closePath();
-  }
-  context.fillStyle = '#fff';
-  context.fill();
+  fillLetters(
+    context,
+    text,
+    (i) => (position.getX(i) * side + shift + HALF_WIDTH) * DETAIL,
+    (i) => (BAND.top - position.getY(i) - lift) * DETAIL,
+  );
 
   const texture = new CanvasTexture(canvas);
   texture.anisotropy = 8;

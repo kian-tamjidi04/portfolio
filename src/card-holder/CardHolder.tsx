@@ -5,6 +5,7 @@ import { useFrame, useThree } from '@react-three/fiber';
 import type { ThreeEvent } from '@react-three/fiber';
 import { MathUtils, Mesh, MeshStandardMaterial, Vector3 } from 'three';
 import type { Group, Object3D } from 'three';
+import { inlayMonogram } from '../briefcase/monogram';
 import { SECTIONS } from '../briefcase/pages';
 import type { Section } from '../briefcase/pages';
 import data from './card-animations.json';
@@ -13,6 +14,9 @@ import { plate, studio } from './metal';
 
 /** The 3D Builds web export, compressed in the same way as the briefcase. */
 const MODEL = `${import.meta.env.BASE_URL}models/card-holder.glb`;
+
+/** The holder stands up in the model. */
+const FRONT = { across: new Vector3(1, 0, 0), down: new Vector3(0, -1, 0), out: new Vector3(0, 0, 1) };
 
 const HEIGHT = data.holder.size_m[1];
 /** How far the holder tips towards or away from the viewer, in radians. */
@@ -67,6 +71,11 @@ function prepare(model: Object3D) {
     const material = o.material as MeshStandardMaterial;
     for (const texture of [material.map, material.normalMap]) if (texture) texture.anisotropy = 8;
   });
+  const front: Record<string, Mesh> = {};
+  scene.getObjectByName('front_side')!.traverse((o) => {
+    if (o instanceof Mesh) front[(o.material as MeshStandardMaterial).name] = o;
+  });
+  inlayMonogram(front.gold_foil, front.leather_grain, FRONT, { weight: 0.071, lift: 0.0014 });
   const cards = SECTIONS.map((section) => {
     const node = scene.getObjectByName(`${section}_card`)!;
     return {

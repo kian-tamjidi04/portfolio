@@ -19,8 +19,7 @@ export const STRIPS = [
   { label: 'Languages and Frameworks', short: 'Languages', color: '#d9a53a', node: 'design' },
   { label: 'Design', short: 'Design', color: '#6fa368', node: 'frontend' },
   { label: 'AI Tools', short: 'AI Tools', color: '#dd6f2c', node: 'ai' },
-  { label: 'Dev Tools', short: 'Dev Tools', color: '#8fb3c4', node: 'backend' },
-  { label: 'Soft Skills', short: 'Soft Skills', color: '#b5402f', node: 'research' },
+  { label: 'Soft Skills', short: 'Soft Skills', color: '#8fb3c4', node: 'backend' },
 ].map((strip) => ({ ...strip, items: skills.categories.find((c) => c.label === strip.label)!.items }));
 
 // ─── How they move ─────────────────────────────────────────────
@@ -62,6 +61,9 @@ interface Blade {
   hanging: MeshStandardMaterial[];
 }
 
+/** The model's last swatch, which there is no category for. */
+const SPARE = 'skills_research_pivot';
+
 /** The fan of swatches: one stands straight up from the rivet, and the rest dangle below it. */
 export class Swatches {
   /** The cover, and then the swatches behind it. */
@@ -71,6 +73,7 @@ export class Swatches {
   private nudged: number | null = null;
 
   constructor(scene: Object3D) {
+    scene.getObjectByName(SPARE)!.removeFromParent();
     const cover = makeBlade(scene.getObjectByName('skills_cover_pivot')!);
     cover.hanging = turnCoverLabel(cover.pivot);
     this.blades = [

@@ -108,6 +108,8 @@ export interface AboutCard extends CardBase {
   bio: string[];
   beliefs: string[];
   hobbies: string[];
+  /** Shown on the briefcase's luggage tag. */
+  favourites: { label: string; value: string }[];
 }
 
 export interface ExperienceCard extends CardBase {
@@ -163,7 +165,7 @@ export const portfolioCards: PortfolioCard[] = [
     id: 'about',
     type: 'about',
     label: 'About',
-    title: 'Who I am',
+    title: 'Who am I?',
     summary: 'Product-minded engineer focused on useful, durable interfaces.',
     bio: [
       'Hi! I\'m Kian, a Computer Science student excited about building things people actually want to use.',
@@ -180,6 +182,12 @@ export const portfolioCards: PortfolioCard[] = [
       'Listening to and/or playing jazz on my sax',
       'Exploring new food spots',
       'Enjoying (at least one) coffee in the sun',
+    ],
+    favourites: [
+      { label: 'Favourite Quote', value: 'Stay hungry, stay foolish' },
+      { label: 'Favourite Coffee', value: 'Saffron latte' },
+      { label: 'Deep Work album', value: 'Nitrous by Don Toliver' },
+      { label: 'Go-to food spot', value: 'Berenjak' },
     ],
   },
   {
@@ -388,11 +396,11 @@ export const portfolioCards: PortfolioCard[] = [
     categories: [
       {
         label: 'Languages and Frameworks',
-        items: ['Java', 'TypeScript', 'Python', 'JavaScript', 'SQL', 'HTML / CSS', 'React', 'Angular', 'PostgreSQL', 'Swift / SwiftUI', 'Haskell'],
+        items: ['TypeScript', 'Python', 'JavaScript', 'SQL', 'HTML / CSS', 'React', 'Angular', 'Java', 'Swift / SwiftUI'],
       },
       {
         label: 'Soft Skills',
-        items: ['Quick Learner', 'Product Thinking', 'Cross-Functional Collaboration', 'Time Management', 'Critical Thinking', 'Attention to Detail', 'Adaptability'],
+        items: ['Quick Learner', 'Time Management', 'Critical Thinking', 'Attention to Detail', 'Adaptability'],
       },
       {
         label: 'Design',
@@ -400,11 +408,7 @@ export const portfolioCards: PortfolioCard[] = [
       },
       {
         label: 'AI Tools',
-        items: ['OpenAI API', 'Figma MCP', 'Claude', 'Cursor', 'GitHub Copilot', 'Figma Make'],
-      },
-      {
-        label: 'Dev Tools',
-        items: ['Xcode', 'Node.js', 'Git', 'GitLab', 'Jupyter Notebook', 'Visual Studio Code'],
+        items: ['OpenAI API', 'Figma MCP', 'Claude Code', 'GitHub Copilot', 'Figma Make'],
       },
     ],
   },
