@@ -12,16 +12,23 @@ import { Reflections } from './Reflections';
 import { SLOTS } from './rig';
 import type { Slot } from './rig';
 import { SideMenu } from './SideMenu';
+import { SkillsPanel } from './SkillsPanel';
 import { Table } from './Table';
+
+type Step = Slot | 'open' | 'shut';
 
 export function BriefcasePage() {
   const [state, setState] = useState<State>('shut');
   const [move, setMove] = useState<Move | null>(null);
-  // What to do once the current move is over: shut the case, or take something out
-  const [next, setNext] = useState<Slot | 'shut' | null>(null);
+  // Whether the case is open, which About leaves as it is
+  const [caseOpen, setCaseOpen] = useState(false);
+  // What to do once the current move is over: open or shut the case, or take something out
+  const [queue, setQueue] = useState<Step[]>([]);
   // What was last put back, whose place in the menu takes the focus again
   const [last, setLast] = useState<Slot | null>(null);
   const [hovered, setHovered] = useState<Slot | null>(null);
+  const [swatch, setSwatch] = useState(0);
+  const [hoveredSwatch, setHoveredSwatch] = useState<number | null>(null);
   const [resets, setResets] = useState(0);
   const [ready, setReady] = useState(false);
   const mood = useRef<Mood>({ dark: 0, lit: 'folder', hush: 0 });
@@ -39,29 +46,35 @@ export function BriefcasePage() {
     setHovered(null);
   }, []);
   const begin = useCallback(
-    (slot: Slot | 'shut') => {
-      if (slot === 'shut') {
+    (step: Step) => {
+      if (step === 'shut' || step === 'open') {
         setLast(null);
-        go('shut', 'close_case', 'open_case');
-      } else if (slot === 'card') go('card', 'card_show', 'card_hide');
-      else go(slot, `${slot}_open`, `${slot}_return`);
+        setCaseOpen(step === 'open');
+        if (step === 'open') go('open', 'open_case', 'close_case');
+        else go('shut', 'close_case', 'open_case');
+      } else if (step === 'card') go('card', 'card_show', 'card_hide');
+      else {
+        if (step === 'skills') setSwatch(0);
+        go(step, `${step}_open`, `${step}_return`);
+      }
     },
     [go],
   );
   const done = useCallback(() => {
+    const [next, ...rest] = queue;
     setMove(null);
-    setNext(null);
+    setQueue(rest);
     if (next) begin(next);
-  }, [next, begin]);
+  }, [queue, begin]);
 
   const pick = (what: Pick) => {
     if (move) return; // clicks are ignored while something is moving
-    if (state === 'shut') go('open', 'open_case', 'close_case');
+    if (state === 'shut') begin(what === 'about' ? 'about' : 'open');
     else if (state !== 'open') {
       // Any click puts back what is out
       setLast(state);
       if (state === 'card') go('open', 'card_hide', 'card_show');
-      else go('open', `${state}_return`, `${state}_open`);
+      else go(caseOpen ? 'open' : 'shut', `${state}_return`, `${state}_open`);
     } else begin(what === 'case' ? 'shut' : what);
   };
   /** Takes something out from the menu, putting the card back first. */
@@ -69,14 +82,21 @@ export function BriefcasePage() {
     if (move) return;
     if (state === 'open') return begin(slot);
     pick('case');
-    if (state !== slot) setNext(slot);
+    if (state !== slot) setQueue([slot]);
   };
 
   /** Shuts the case, putting back what is out first, or opens it. */
   const openOrShut = () => {
     if (move) return;
     pick('case');
-    if (state !== 'shut' && state !== 'open') setNext('shut');
+    if (state !== 'shut' && state !== 'open') setQueue([caseOpen ? 'shut' : 'open']);
+  };
+
+  /** Puts the tag back and brings out the business card, from inside the case. */
+  const contact = () => {
+    if (move) return;
+    pick('case');
+    setQueue(caseOpen ? ['card'] : ['open', 'card']);
   };
 
   const out = state === 'shut' || state === 'open' || state === 'card' ? null : state;
@@ -88,11 +108,17 @@ export function BriefcasePage() {
       if (e.metaKey || e.ctrlKey || e.altKey || e.repeat || move) return;
       const key = e.key.toLowerCase();
       if (key === 'r') setResets((n) => n + 1);
-      if (key === (state === 'shut' ? 'o' : 'c')) openOrShut();
+      if (key === (caseOpen ? 'c' : 'o')) openOrShut();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   });
+
+  // Back to where the keyboard was, once the tag is on the shut case again
+  const tagButton = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (state === 'shut' && !move && last === 'about') tagButton.current?.focus({ preventScroll: true });
+  }, [state, move, last]);
 
   return (
     <div className={`briefcase${out ? ' briefcase-dark' : state === 'card' ? ' briefcase-dark briefcase-card' : ''}`}>
@@ -100,7 +126,6 @@ export function BriefcasePage() {
       <h1>{name}</h1>
       <main className="briefcase-stage">
         <Canvas
-          aria-hidden="true"
           frameloop={move ? 'always' : 'demand'}
           shadows="percentage"
           dpr={[1, 2]}
@@ -117,10 +142,15 @@ export function BriefcasePage() {
               reducedMotion={reducedMotion}
               reading={reading}
               hovered={hovered}
+              swatch={swatch}
+              hoveredSwatch={hoveredSwatch}
               resets={resets}
               onMood={setMood}
               onHover={setHovered}
+              onHoverSwatch={setHoveredSwatch}
+              onSwatch={setSwatch}
               onPick={pick}
+              onContact={contact}
               onDone={done}
             />
             <Lights mood={mood} />
@@ -131,6 +161,22 @@ export function BriefcasePage() {
       </main>
       {ready && (
         <>
+          {state === 'shut' && (
+            <button
+              ref={tagButton}
+              type="button"
+              className="briefcase-key-button"
+              aria-disabled={move !== null}
+              onClick={() => pick('about')}
+              onFocus={(e) => e.currentTarget.matches(':focus-visible') && setHovered('about')}
+              onBlur={() => setHovered(null)}
+            >
+              Open the {folders.about.tab} tag
+            </button>
+          )}
+          {state === 'skills' && !move && (
+            <SkillsPanel at={swatch} onChoose={setSwatch} onHover={setHoveredSwatch} />
+          )}
           {state !== 'shut' && state !== 'open' && (
             <button
               type="button"
@@ -143,7 +189,7 @@ export function BriefcasePage() {
           )}
           <SideMenu
             slots={SLOTS}
-            shown={state !== 'shut' && !out}
+            shown={caseOpen && !out}
             opening={move?.clip === 'open_case'}
             focus={last}
             busy={move !== null}
@@ -153,11 +199,11 @@ export function BriefcasePage() {
           <div className="briefcase-buttons">
             <button
               type="button"
-              aria-keyshortcuts={state === 'shut' ? 'O' : 'C'}
+              aria-keyshortcuts={caseOpen ? 'C' : 'O'}
               aria-disabled={move !== null}
               onClick={openOrShut}
             >
-              {state === 'shut' ? 'Open' : 'Close'} briefcase <kbd>{state === 'shut' ? 'O' : 'C'}</kbd>
+              {caseOpen ? 'Close' : 'Open'} briefcase <kbd>{caseOpen ? 'C' : 'O'}</kbd>
             </button>
             <button
               type="button"

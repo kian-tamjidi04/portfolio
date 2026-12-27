@@ -7,7 +7,7 @@ import data from './animations.json';
 import { HUSH } from './mood';
 import type { Mood } from './mood';
 
-/** Each light's brightness in the lit room, and with the room dark around the card or an open folder. */
+/** Each light's brightness in the lit room, and with the room dark around what is out. */
 const ROOM = { reflections: 0.45, sky: 0.5, sun: 1.7, spot: 0 };
 const DARK = { reflections: 0.1, sky: 0.08, sun: 0.12, spot: 4.2 };
 
@@ -18,9 +18,11 @@ const DARK = { reflections: 0.1, sky: 0.08, sun: 0.12, spot: 4.2 };
 const BEAMS = {
   folder: { target: data.cameras.folder.target, up: 1.15, forward: 0.85, angle: 0.27 },
   card: { target: data.cameras.card.target, up: 0.3, forward: 1.4, angle: 0.075 },
+  tag: { target: data.cameras.about.target, up: 0.75, forward: 1.1, angle: 0.13 },
+  swatches: { target: data.cameras.skills.target, up: 0.75, forward: 1.1, angle: 0.15 },
 };
 
-/** Daylight, which gives way to a spotlight on the card or an open folder. */
+/** Daylight, which gives way to a spotlight on what is out. */
 export function Lights({ mood }: { mood: RefObject<Mood> }) {
   const sky = useRef<HemisphereLight>(null);
   const sun = useRef<DirectionalLight>(null);
@@ -36,9 +38,10 @@ export function Lights({ mood }: { mood: RefObject<Mood> }) {
     sun.current!.intensity = level('sun');
     lamp.current!.intensity = level('spot');
     const { target, up, forward, angle } = BEAMS[lit];
+    const x = lit === 'tag' || lit === 'swatches' ? target[0] : 0;
     const [, y, z] = target;
-    aim.position.set(0, y, z);
-    lamp.current!.position.set(0, y + up, z + forward);
+    aim.position.set(x, y, z);
+    lamp.current!.position.set(x, y + up, z + forward);
     lamp.current!.angle = angle;
   });
 

@@ -23,7 +23,7 @@ export interface Page {
   links?: ExternalLink[];
 }
 
-interface Folder {
+export interface Folder {
   tab: string;
   /** The front cover's colour, as in the 3D model. */
   cover: string;
@@ -41,6 +41,9 @@ export const skills = cardOf('skills');
 
 export const name = hero.name;
 export const links = cardOf('social').links;
+
+const vision = cardOf('vision');
+export const subtitle = hero.subtitle;
 
 /** Puts neighbouring items with the same heading together. */
 function grouped<T>(items: T[], headingOf: (item: T) => string, pageOf: (item: T) => Page) {
@@ -137,3 +140,9 @@ export const folders: Record<Section, Folder> = {
     ),
   },
 };
+
+/** The luggage tag's pages: the About folder's, and the live site's Vision card. */
+export const tagPages: Page[] = [
+  ...folders.about.groups.flatMap((g) => g.pages.map((page) => ({ ...page, place: undefined }))),
+  { row: vision.title, title: vision.title, points: vision.body, more: { title: 'Goals', points: vision.goals } },
+];

@@ -15,7 +15,7 @@ interface SideMenuProps {
   onVisit: (slot: Slot) => void;
 }
 
-/** Shortcuts down the right of the screen, shaped like the folders' own tabs. */
+/** Shortcuts down the right of the screen, shaped like folder tabs, in the colours of what they bring out. */
 export function SideMenu({ slots, shown, opening, focus, busy, onHover, onVisit }: SideMenuProps) {
   const menu = useRef<HTMLElement>(null);
   useEffect(() => {
@@ -35,7 +35,7 @@ export function SideMenu({ slots, shown, opening, focus, busy, onHover, onVisit 
           type="button"
           data-slot={slot}
           aria-disabled={busy}
-          style={{ '--cover': slot === 'card' ? 'var(--leather)' : folders[slot].cover } as CSSProperties}
+          style={{ '--cover': slot === 'card' || slot === 'about' ? 'var(--leather)' : folders[slot].cover } as CSSProperties}
           onClick={() => onVisit(slot)}
           onPointerEnter={() => onHover(slot)}
           onPointerLeave={() => onHover(null)}

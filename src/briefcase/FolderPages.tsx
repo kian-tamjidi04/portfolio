@@ -1,126 +1,141 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
-import { createPortal, useFrame } from '@react-three/fiber';
+import { createPortal, useFrame, useThree } from '@react-three/fiber';
 import { Html } from '@react-three/drei';
 import { Object3D, Vector3 } from 'three';
 import data from './animations.json';
 import { highlight } from './highlights';
 import { inert } from './inert';
 import { folders } from './pages';
-import type { Page, Section } from './pages';
-import { SkillsFan, SkillsSheet } from './SkillsFan';
-
-/** A page is this many pixels wide, and shaped like the paper in the model. */
-const WIDTH = 800;
-const [pageWidth, pageHeight] = data.pages.size_m;
-const HEIGHT = Math.round((WIDTH * pageHeight) / pageWidth);
+import { atCorner, pin } from './pin';
+import { useChoice } from './useChoice';
+import type { Folder, Page } from './pages';
+import type { FolderSection } from './rig';
 
 interface FolderPagesProps {
-  section: Section;
+  section: FolderSection;
   scene: Object3D;
   /** False while the folder is on its way out or back. */
   open: boolean;
 }
 
-/**
- * The folder's two pages, fixed to the inside of its cover and to its paper in the 3D scene, so
- * they come into view as the cover swings.
- */
+/** An open folder's index and the page that it is turned to. */
 export function FolderPages({ section, scene, open }: FolderPagesProps) {
-  const [{ at, turned }, setChoice] = useState({ at: 0, turned: false });
-  const choose = (next: number) => next !== at && setChoice({ at: next, turned: true });
-  const left = useRef<HTMLElement>(null);
-  const right = useRef<HTMLElement>(null);
-
-  const { paper, pivot, inside } = useMemo(() => {
+  const { at, turned, choose } = useChoice();
+  const { paper, hinge, inside, cover } = useMemo(() => {
     const paper = scene.getObjectByName(`${section}_page_anchor`)!;
-    const pivot = scene.getObjectByName(`${section}_cover_pivot`)!;
+    const hinge = scene.getObjectByName(`${section}_cover_pivot`)!;
     // Mirrors the paper's place on to the cover, facing the paper while the folder is shut
     const inside = new Object3D();
-    inside.position.set(paper.position.x - pivot.position.x, 0.0006, paper.position.z);
+    inside.position.set(paper.position.x - hinge.position.x, 0.0006, paper.position.z);
     inside.rotation.set(Math.PI / 2, Math.PI, 0);
-    return { paper, pivot, inside };
-  }, [scene, section]);
-
-  useLayoutEffect(() => {
-    pivot.add(inside);
-    return () => void pivot.remove(inside);
-  }, [pivot, inside]);
-
-  // Reading starts at the index
-  useEffect(() => {
-    if (open) left.current?.focus({ preventScroll: true });
-  }, [open]);
-
-  // The pages are drawn over the scene, so what the cover still hides has to be cut away
-  useFrame(({ camera }) => {
-    if (!left.current || !right.current) return;
-    inside.updateWorldMatrix(true, false);
-    paper.updateWorldMatrix(true, false);
-    left.current.style.visibility =
-      inside.worldToLocal(eye.copy(camera.position)).z > 0 ? 'visible' : 'hidden';
-    paper.worldToLocal(eye.copy(camera.position));
-    // The cover's corners, dropped on to the paper as seen from the camera
-    const [width, height] = [-2 * pivot.position.x, 2 * paper.position.z];
-    const corners = [
+    const [width, height] = [-2 * hinge.position.x, 2 * paper.position.z];
+    const cover = [
       [0, 0],
       [0, height],
       [width, height],
       [width, 0],
-    ].map(([x, z]) => {
-      paper.worldToLocal(pivot.localToWorld(corner.set(x, 0, z)));
+    ].map(([x, z]) => new Vector3(x, 0, z));
+    return { paper, hinge, inside, cover };
+  }, [scene, section]);
+
+  useLayoutEffect(() => {
+    hinge.add(inside);
+    return () => void hinge.remove(inside);
+  }, [hinge, inside]);
+
+  const { tab, groups } = folders[section];
+  const pages = groups.flatMap((g) => g.pages);
+  return (
+    <Spread
+      {...{ paper, hinge, inside, cover, open }}
+      size={data.pages.size_m}
+      width={800}
+      className={`folder-${section}`}
+      label={tab}
+      left={<Index groups={groups} chosen={pages[at]} onChoose={(page) => choose(pages.indexOf(page))} />}
+      right={<Sheet page={pages[at]} turned={turned} />}
+    />
+  );
+}
+
+interface SpreadProps {
+  /** Where the right page goes. */
+  paper: Object3D;
+  /** The cover's hinge, where the left page goes on its inside, and its corners around the hinge. */
+  hinge: Object3D;
+  inside: Object3D;
+  cover: Vector3[];
+  /** A page's width and height in metres, and how many pixels wide it is laid out. */
+  size: number[];
+  width: number;
+  open: boolean;
+  className: string;
+  label: string;
+  left: ReactNode;
+  right: ReactNode;
+}
+
+/**
+ * Two facing pages, fixed to the inside of a cover and to what is under it in the 3D scene, so they
+ * come into view as the cover swings.
+ */
+export function Spread({ paper, hinge, inside, cover, size, width, open, className, label, ...pages }: SpreadProps) {
+  const left = useRef<HTMLElement>(null);
+  const right = useRef<HTMLElement>(null);
+  const invalidate = useThree((three) => three.invalidate);
+  const [pageWidth, pageHeight] = size;
+  const height = Math.round((width * pageHeight) / pageWidth);
+
+  // Reading starts at the left
+  useEffect(() => {
+    if (!open) return;
+    left.current?.focus({ preventScroll: true });
+    invalidate(); // the scene now rests, so it is asked for one more frame to put the pages in place
+  }, [open, invalidate]);
+
+  // The pages are drawn over the scene, so what the cover still hides has to be cut away
+  useFrame(({ camera, size: canvas }) => {
+    if (!left.current || !right.current) return;
+    pin(left.current, inside, size, { width, height }, camera, canvas);
+    pin(right.current, paper, size, { width, height }, camera, canvas);
+    left.current.style.visibility =
+      inside.worldToLocal(eye.copy(camera.position)).z > 0 ? 'visible' : 'hidden';
+    paper.worldToLocal(eye.copy(camera.position));
+    // The cover's corners, dropped on to the paper as seen from the camera
+    const corners = cover.map((at) => {
+      paper.worldToLocal(hinge.localToWorld(corner.copy(at)));
       corner.lerpVectors(eye, corner, eye.z / (eye.z - corner.z));
       return `${(corner.x / pageWidth + 0.5) * 100}% ${(0.5 - corner.y / pageHeight) * 100}%`;
     });
     // The whole page, less the cover's outline
     right.current.style.clipPath = `polygon(evenodd, ${AROUND}, ${corners.join()}, ${corners[0]})`;
     // Until the cover starts to turn, there is nothing to see or to reach by keyboard
-    right.current.style.visibility = pivot.quaternion.w < 0.9999 ? 'visible' : 'hidden';
+    right.current.style.visibility = hinge.quaternion.w < 0.9999 ? 'visible' : 'hidden';
   });
 
-  const { tab, groups } = folders[section];
-  const pages = groups.flatMap((g) => g.pages);
-  const className = `folder folder-${section}${open ? ' folder-open' : ''}`;
-  const size = { width: WIDTH, height: HEIGHT };
+  const shared = {
+    className: `folder ${className}${open ? ' folder-open' : ''}`,
+    style: { width, height },
+    ...inert,
+  };
 
   return (
     <>
       {createPortal(
-        <Paper>
-          <section
-            ref={left}
-            tabIndex={-1}
-            className={className}
-            aria-label={`${tab}: index`}
-            style={size}
-            {...inert}
-          >
-            {section === 'skills' ? (
-              <SkillsFan at={at} onChoose={choose} />
-            ) : (
-              <Index section={section} chosen={pages[at]} onChoose={(page) => choose(pages.indexOf(page))} />
-            )}
+        <Html calculatePosition={atCorner} zIndexRange={[5, 0]}>
+          <section ref={left} tabIndex={-1} aria-label={`${label}: index`} {...shared}>
+            {pages.left}
           </section>
-        </Paper>,
+        </Html>,
         inside,
       )}
       {createPortal(
-        <Paper>
-          <section
-            ref={right}
-            className={className}
-            aria-label={tab}
-            aria-live="polite"
-            style={size}
-            {...inert}
-          >
-            {section === 'skills' ? (
-              <SkillsSheet at={at} turned={turned} />
-            ) : (
-              <Sheet page={pages[at]} turned={turned} />
-            )}
+        <Html calculatePosition={atCorner} zIndexRange={[5, 0]}>
+          <section ref={right} aria-label={label} aria-live="polite" {...shared}>
+            {pages.right}
           </section>
-        </Paper>,
+        </Html>,
         paper,
       )}
     </>
@@ -132,22 +147,13 @@ const corner = new Vector3();
 /** An outline well outside the page, so that the cover's always falls within it. */
 const AROUND = '-400% -400%, 500% -400%, 500% 500%, -400% 500%, -400% -400%';
 
-function Paper({ children }: { children: ReactNode }) {
-  return (
-    <Html transform distanceFactor={(400 * pageWidth) / WIDTH} zIndexRange={[5, 0]}>
-      {children}
-    </Html>
-  );
-}
-
 interface IndexProps {
-  section: Section;
+  groups: Folder['groups'];
   chosen: Page;
   onChoose: (page: Page) => void;
 }
 
-function Index({ section, chosen, onChoose }: IndexProps) {
-  const { groups } = folders[section];
+export function Index({ groups, chosen, onChoose }: IndexProps) {
   const flat = groups.every((g) => !g.heading);
   return (
     <div className={`folder-index${flat ? ' folder-flat' : ''}`}>
@@ -197,7 +203,7 @@ function PencilCircle() {
   );
 }
 
-function Sheet({ page, turned }: { page: Page; turned: boolean }) {
+export function Sheet({ page, turned, children }: { page: Page; turned: boolean; children?: ReactNode }) {
   return (
     // A new key replays the fade and the highlighter
     <article key={page.row} className={`folder-sheet${turned ? ' folder-turned' : ''}`}>
@@ -221,6 +227,7 @@ function Sheet({ page, turned }: { page: Page; turned: boolean }) {
             ))}
           </div>
         )}
+        {children}
       </div>
     </article>
   );

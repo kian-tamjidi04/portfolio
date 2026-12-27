@@ -333,7 +333,6 @@ body:has(.briefcase-dark) {
 }
 
 .folder-pick:focus-visible,
-.folder-strip:focus-visible,
 .folder a:focus-visible {
   outline: 3px solid var(--ink);
   outline-offset: 2px;
@@ -352,11 +351,6 @@ body:has(.briefcase-dark) {
 .folder-flat .folder-pick {
   min-height: 54px;
   font-size: 1.6rem;
-}
-
-.folder-about .folder-pick {
-  min-height: 84px;
-  font-size: 2.2rem;
 }
 
 /* Schools stand side by side, each reading down: place, qualification, dates */
@@ -532,136 +526,122 @@ body:has(.briefcase-dark) {
   }
 }
 
-/* ─── Skills: a fan of swatches ────────────────────────────── */
-.folder-fan {
-  position: relative;
+/* ─── The luggage tag, which holds two small cards ─────────── */
+.tag-photo,
+.folder-tag .folder-sheet {
   flex: 1;
-  min-height: 560px;
-  overflow: hidden;
-  border-radius: 4px;
+  min-width: 0;
+  padding: 26px 32px 18px;
+  border-radius: 14px;
   background: var(--paper);
+  box-shadow: none;
 }
 
-.folder-fan > div {
-  position: absolute;
-  bottom: 22px;
-  left: 50%;
-  width: 120px;
-  height: 500px;
-  transform: translateX(-50%);
-  transform-origin: 50% 100%;
-}
-
-.folder-strip {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  justify-content: center;
-  padding: 20px 0;
-  border: 0;
-  border-radius: 9px;
-  box-shadow: 0 2px 7px rgba(40, 20, 8, 0.38);
-  font: inherit;
-  font-size: 1.2rem;
-  font-weight: 700;
-  line-height: 1.1;
-  cursor: pointer;
-  transform-origin: 50% calc(100% - 46px);
-  filter: brightness(1);
-  transition:
-    transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1),
-    filter 0.35s ease-in-out;
-}
-
-.folder-strip[aria-pressed='true'] {
-  box-shadow: 0 8px 20px rgba(40, 20, 8, 0.5);
-}
-
-.folder-strip:hover {
-  filter: brightness(1.05);
-}
-
-@media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  .folder-strip:hover {
-    --lift: -10px;
-  }
-
-  /* Covers the gap a lifted strip leaves below it, so it doesn't drop from under the pointer */
-  .folder-strip:hover::after {
-    position: absolute;
-    inset: 100% 0 auto;
-    height: 10px;
-    content: '';
-  }
-}
-
-.folder-rivet {
-  position: absolute;
-  bottom: 32px;
-  left: 50%;
-  z-index: 20;
-  width: 28px;
-  height: 28px;
-  margin-left: -14px;
-  border-radius: 50%;
-  background: radial-gradient(circle at 38% 34%, #f0d592, #c39a48 45%, #94702a);
-  box-shadow:
-    0 2px 4px rgba(40, 20, 8, 0.55),
-    inset 0 0 0 1.5px #86641f;
-}
-
-.folder-sheet .folder-chips {
-  display: grid;
-  flex: 1;
-  grid-auto-rows: minmax(112px, 1fr);
-  gap: 14px;
-  padding: 0;
-  list-style: none;
-}
-
-.folder-chips li {
+.tag-photo {
   display: flex;
   flex-direction: column;
-  overflow: hidden;
-  border-radius: 4px;
-  background: #fff;
-  box-shadow: 0 2px 6px rgba(60, 34, 14, 0.3);
+  align-items: center;
 }
 
-.folder-chips li > span {
-  flex: 1;
-  min-height: 40px;
+.tag-photo img {
+  width: 214px;
+  height: 224px;
+  border-radius: 8px;
+  object-fit: cover;
 }
 
-.folder-chips p {
-  min-height: 56px;
+.tag-photo > h2 {
+  margin: 12px 0 0;
+  font-size: 2.3rem;
+  line-height: 1.1;
+}
+
+.tag-photo > p {
+  margin: 2px 0 0;
+  color: var(--ink-muted);
+  font-size: 1.25rem;
+}
+
+.folder-tag .folder-index {
+  align-self: stretch;
+  justify-content: flex-end;
+  padding: 0 24px;
+}
+
+.folder-tag .folder-index > div {
+  border-top: 1px solid var(--rule);
+  padding-top: 8px;
+}
+
+.folder-tag .folder-pick {
+  min-height: 50px;
+  font-size: 1.45rem;
+}
+
+.folder-tag .folder-sheet ul {
+  gap: 10px;
+  margin-top: 14px;
+  font-size: 1.32rem;
+  line-height: 1.32;
+}
+
+.folder-tag .folder-foot button {
+  min-height: 44px;
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: var(--link);
+  font: inherit;
+  font-size: 1.3rem;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+
+.folder-tag button:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+}
+
+/* ─── Skills: beside the fan of swatches ───────────────────── */
+.skills-panel:focus {
+  outline: none;
+}
+
+.skills-intro {
+  position: absolute;
+  top: clamp(6rem, 11vw, 9.5rem);
+  left: 2rem;
+  z-index: 10;
+  width: min(20rem, 26vw);
   margin: 0;
-  padding: 8px 9px;
-  font-size: 1.1rem;
-  line-height: 1.12;
-  overflow-wrap: break-word;
+  color: var(--label);
+  font-size: 1.35rem;
+  line-height: 1.35;
+  pointer-events: none;
+  animation: skills-in 0.6s ease;
 }
 
-/* The swatches are dealt one by one, in place of the fade the other folders have */
-.folder-skills .folder-turned .folder-text {
-  animation: none;
-}
-
-.folder-turned .folder-chips li {
-  animation: folder-deal 0.42s calc(var(--i) * 0.035s) cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
-}
-
-@keyframes folder-deal {
+@keyframes skills-in {
   from {
     opacity: 0;
-    transform: translate(-34px, 18px) rotate(-5deg);
   }
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .briefcase h1,
   .side-menu,
   .side-menu button,
+  .skills-intro,
   .folder * {
     animation: none !important;
     transition: none !important;

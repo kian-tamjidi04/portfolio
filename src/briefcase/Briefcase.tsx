@@ -1,21 +1,22 @@
 import { useEffect, useMemo, useRef } from 'react';
 import type { ComponentRef } from 'react';
-import { OrbitControls, useAnimations, useGLTF, useTexture } from '@react-three/drei';
+import { OrbitControls, useAnimations, useGLTF } from '@react-three/drei';
 import { useFrame, useThree } from '@react-three/fiber';
 import type { ThreeEvent } from '@react-three/fiber';
 import { Box3, Euler, LoopOnce, MathUtils, Matrix4, Quaternion, Raycaster, Spherical, Vector2, Vector3 } from 'three';
-import type { Camera, Object3D, PerspectiveCamera } from 'three';
+import type { AnimationClip, Camera, Object3D, PerspectiveCamera } from 'three';
 import { CardLinks } from './CardLinks';
 import data from './animations.json';
 import { FolderPages } from './FolderPages';
-import { LEATHER } from './leather';
 import { HUSH } from './mood';
 import type { Mood } from './mood';
 import type { Section } from './pages';
-import { SLOTS, rig } from './rig';
+import { SLOTS, isFolder, rig } from './rig';
 import type { Slot } from './rig';
+import { swatchOf } from './swatches';
+import { TagPages } from './TagPages';
 
-/** Shut, open, or open with the business card or that section's folder out. */
+/** Shut, open, or with the business card or that section out. All but About need the case open. */
 export type State = 'shut' | 'open' | 'card' | Section;
 /** What a click can land on. Loose things in the case are only decoration. */
 export type Pick = 'case' | Slot;
@@ -38,21 +39,32 @@ const DECORATION = /^(notebook|glasses|pencil|pen|eye|key|clover|duck)(_|$)/;
 
 /** Face-on views of the case. The card's comes with the model, and a folder's from the folder itself. */
 const SHOTS = {
-  shut: { target: [0, 0.05, 0.03], position: [0, 0.92, 1.05] },
-  open: { target: [0, 0.185, 0], position: [0, 0.64, 1.42] },
+  shut: { target: [0, 0.05, 0.085], position: [0, 1.0, 1.19] },
+  open: { target: [0, 0.165, 0.03], position: [0, 0.69, 1.55] },
   card: data.cameras.card,
 };
 /** Room to leave around an open folder, in metres. */
 const SPREAD = { width: 0.67, height: 0.31 };
+const TAG_SPREAD = { width: 0.2, height: 0.156 };
+/** How far above the middle of the tag's cards to look, to take in its loop. In metres. */
+const TAG_LOOP = 0.013;
+const FAN_SPREAD = { width: 0.3, height: 0.25 };
+/** The middle of the hanging and standing swatches, from their rivet. In metres. */
+const FAN_MIDDLE = new Vector3(0.012, 0, 0.002);
 /**
- * How far a folder rises, and the card slides out, for a pointer. In metres. Any more than this and
+ * How far a folder or the swatches rise, and the card slides out, for a pointer. In metres. Any more than this and
  * a folder would cover the labels behind it, which a pointer coming from below is trying to reach.
  */
-const LIFT = { folder: 0.0035, card: 0.016 };
+const LIFT = { folder: 0.0035, card: 0.016, skills: 0.009 };
+/** How far the tag swings up off the table for a pointer, in radians, and where it is tied on, in metres from its middle. */
+const SWING = MathUtils.degToRad(9);
+const TIE = new Vector3(0, 0, -0.055);
 /** How far the card leans away from a pointer at its edge, in radians. */
 const TILT = MathUtils.degToRad(4);
 /** When the light changes, in seconds from the start of a clip: as a folder's cover swings, or the card rises. */
-const DIM = { folder: [1.0, 1.95], card: [0.5, 1.4] };
+const DIM = { folder: [1.0, 1.95], card: [0.5, 1.4], tag: [0.6, 1.5], swatches: [0.7, 1.6] };
+/** When the swatches are let go, in seconds from the start of their clip. */
+const DROP = 0.95;
 const BRIGHTEN = [0, 0.7];
 
 /**
@@ -78,15 +90,22 @@ interface BriefcaseProps {
   /** The move being played, or null at rest. */
   move: Move | null;
   reducedMotion: boolean;
-  /** The folder whose pages show: out, or on its way out or back. */
+  /** The section to read: out, or on its way out or back. */
   reading: Section | null;
   /** What the pointer is on, here or in the menu. */
   hovered: Slot | null;
+  /** The swatch at the top of the fan, and the one that the pointer or the keyboard is on. */
+  swatch: number;
+  hoveredSwatch: number | null;
   /** Counts up each time that the view should go back to where it started. */
   resets: number;
   onMood: (mood: Mood) => void;
   onHover: (slot: Slot | null) => void;
+  onHoverSwatch: (swatch: number | null) => void;
+  onSwatch: (swatch: number) => void;
   onPick: (pick: Pick) => void;
+  /** Follows the tag's link to the business card. */
+  onContact: () => void;
   onDone: () => void;
 }
 
@@ -96,16 +115,21 @@ export function Briefcase({
   reducedMotion,
   reading,
   hovered,
+  swatch,
+  hoveredSwatch,
   resets,
   onMood,
   onHover,
+  onHoverSwatch,
+  onSwatch,
   onPick,
+  onContact,
   onDone,
 }: BriefcaseProps) {
   const gltf = useGLTF(MODEL);
-  const leather = useTexture(LEATHER);
-  const { scene, parts } = useMemo(() => rig(gltf.scene, leather), [gltf, leather]);
-  const { actions, mixer } = useAnimations(gltf.animations, scene);
+  const { scene, parts, swatches } = useMemo(() => rig(gltf.scene), [gltf]);
+  const clips = useMemo(() => gltf.animations.map(withoutFan), [gltf]);
+  const { actions, mixer } = useAnimations(clips, scene);
 
   useEffect(() => {
     if (!move) return;
@@ -147,7 +171,7 @@ export function Briefcase({
   // Lifts what the pointer is on, keeps an opening folder centred, and sets how dark the room is
   useFrame(({ camera, gl, invalidate }, sinceLast) => {
     const delta = Math.min(sinceLast, 0.05); // the first frame after a rest would jump
-    const up = state === 'open' && !move ? hovered : null;
+    const up = (state === 'open' || state === 'shut') && !move ? hovered : null;
     let settling = false;
     const ease = (from: number, to: number, speed = 11) => {
       if (reducedMotion || Math.abs(to - from) < 0.002) return to;
@@ -159,7 +183,7 @@ export function Briefcase({
     let dark = 0;
     const time = move ? actions[move.clip]!.time : 0;
     const out = reading ?? (state === 'card' || move?.clip === 'card_hide' ? 'card' : null);
-    const lit = out === 'card' ? 'card' : 'folder';
+    const lit = out === 'card' ? 'card' : out === 'about' ? 'tag' : out === 'skills' ? 'swatches' : 'folder';
     if (out && state === out) dark = move ? MathUtils.smoothstep(time, DIM[lit][0], DIM[lit][1]) : 1;
     else if (out) dark = 1 - MathUtils.smoothstep(time, BRIGHTEN[0], BRIGHTEN[1]);
 
@@ -171,12 +195,27 @@ export function Briefcase({
       if (part.hinge) {
         // The cover swings out to the left, so the folder moves right by half as much
         const swung = 1 - part.hinge.quaternion.w ** 2;
-        part.nudge.position.set(-part.hinge.position.x * swung, 0, lift * LIFT.folder);
-      } else part.nudge.position.set(lift * LIFT.card, 0, 0);
+        // Once out, all the folders open in the same place
+        const away = MathUtils.smoothstep(part.object.position.distanceTo(part.home), 0, 0.2);
+        part.nudge.position
+          .set(-part.hinge.position.x * swung, 0, lift * LIFT.folder)
+          .addScaledVector(part.settle, 1 - away);
+      } else if (slot === 'about') {
+        // Swings from where it is tied to the handle
+        part.nudge.quaternion.setFromAxisAngle(SIDEWAYS, -lift * SWING);
+        tie.copy(TIE).add(part.home);
+        part.nudge.position.copy(tie).sub(tie.applyQuaternion(part.nudge.quaternion));
+      } else if (slot === 'skills') part.nudge.position.set(0, 0, lift * LIFT.skills);
+      else part.nudge.position.set(lift * LIFT.card, 0, 0);
       // Makes up for the light that the rest of the case loses
       const glow = 1 + lift * (1 / (1 - HUSH * hush.current) - 1);
       for (const { material, color } of part.materials) material.color.copy(color).multiplyScalar(glow);
     }
+
+    swatches.show(state === 'skills' && (!move || time >= DROP) ? swatch : null);
+    swatches.nudge(hoveredSwatch);
+    // Keeps up with the clip that puts them back, even when frames are slow
+    if (swatches.move(reducedMotion ? null : move ? Math.min(sinceLast, 0.25) : delta)) settling = true;
 
     const { nudge } = parts.card;
     const face = scene.getObjectByName(data.card.anchor)!;
@@ -238,12 +277,25 @@ export function Briefcase({
         .fromArray(shot.position)
         .sub(aim)
         .multiplyScalar(standBack(aspect));
+    } else if (state === 'about') {
+      const { target, position } = data.cameras.about;
+      aim.fromArray(target);
+      goal.fromArray(position).sub(aim).setLength(distanceFor(TAG_SPREAD, camera as PerspectiveCamera, aspect));
+      aim.y += TAG_LOOP;
+    } else if (state === 'skills') {
+      // Square on to the swatches
+      const fan = parts.skills.object;
+      fan.updateWorldMatrix(true, false);
+      fan.localToWorld(aim.copy(FAN_MIDDLE));
+      goal
+        .set(0, -1, 0)
+        .transformDirection(fan.matrixWorld)
+        .multiplyScalar(distanceFor(FAN_SPREAD, camera as PerspectiveCamera, aspect));
     } else {
       // Square on to the folder, and in line with the middle of the case
       const page = scene.getObjectByName(`${state}_page_anchor`)!;
       page.updateWorldMatrix(true, false);
-      const half = Math.tan(((camera as PerspectiveCamera).fov * Math.PI) / 360);
-      const distance = Math.max(SPREAD.width / aspect, SPREAD.height) / 2 / half;
+      const distance = distanceFor(SPREAD, camera as PerspectiveCamera, aspect);
       aim.setFromMatrixPosition(page.matrixWorld).setX(0);
       goal.set(0, 0, 1).transformDirection(page.matrixWorld).multiplyScalar(distance);
     }
@@ -273,6 +325,8 @@ export function Briefcase({
           e.stopPropagation();
           if (e.delta > 4) return; // the end of a drag
           if (state === 'card' && isCard(e.object)) return; // it only answers to hovering
+          const strip = state === 'skills' && !move ? swatchOf(e.object) : null;
+          if (strip !== null && strip >= 0) return onSwatch(strip);
           const pick = reading ? 'case' : partOf(e.object);
           if (pick) onPick(pick);
         }}
@@ -280,15 +334,19 @@ export function Briefcase({
           e.stopPropagation();
           const idle = e.buttons || (state === 'card' && isCard(e.object)); // not while dragging
           const pick = idle ? null : partOf(e.object);
-          document.body.style.cursor = pick ? 'pointer' : '';
+          const strip = state === 'skills' && !move && !idle ? swatchOf(e.object) : null;
+          onHoverSwatch(strip === -1 ? null : strip);
+          document.body.style.cursor = pick && (strip === null || strip !== swatch) ? 'pointer' : '';
           onHover(pick === 'case' ? null : pick);
         }}
         onPointerOut={() => {
           document.body.style.cursor = '';
           onHover(null);
+          onHoverSwatch(null);
         }}
       />
-      {reading && <FolderPages key={reading} section={reading} scene={scene} open={!move} />}
+      {isFolder(reading) && <FolderPages key={reading} section={reading} scene={scene} open={!move} />}
+      {reading === 'about' && <TagPages scene={scene} open={!move} onContact={onContact} />}
       {state === 'card' && !move && <CardLinks scene={scene} />}
       <OrbitControls
         ref={controls}
@@ -309,6 +367,20 @@ export function Briefcase({
 /** How many times further away the camera goes to fit the case on a narrow screen. */
 const standBack = (aspect: number) => Math.max(1, 1.25 / aspect);
 
+/** How far away the camera has to be to fit something in. */
+function distanceFor({ width, height }: { width: number; height: number }, { fov }: PerspectiveCamera, aspect: number) {
+  return Math.max(width / aspect, height) / 2 / Math.tan((fov * Math.PI) / 360);
+}
+
+/** Takes the swatches' own turning out of a clip, as they swing by themselves. */
+function withoutFan(clip: AnimationClip) {
+  const rest = clip.clone();
+  rest.tracks = rest.tracks.filter((track) => !/^skills_[a-z]+_pivot\./.test(track.name));
+  return rest;
+}
+
+const SIDEWAYS = new Vector3(1, 0, 0);
+const tie = new Vector3();
 const goal = new Vector3();
 const aim = new Vector3();
 const offset = new Vector3();
@@ -349,6 +421,8 @@ function partOf(object: Object3D | null): Pick | null {
   if (!object) return 'case';
   if (DECORATION.test(object.name)) return null;
   if (object.name === 'business_card' || object.name === 'card_pocket') return 'card';
+  if (object.name === 'about_tag' || object.name === 'tag_strap') return 'about';
+  if (object.name === 'skills_fan' || object.name === 'skills_pocket') return 'skills';
   const folder = object.name.match(/^(.+)_folder$/);
   return folder ? (folder[1] as Section) : partOf(object.parent);
 }

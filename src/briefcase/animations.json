@@ -90,48 +90,6 @@
    ],
    "unit": "deg"
   },
-  "about_move.x": {
-   "node": "about_folder",
-   "type": "slide",
-   "axis": [
-    0.0,
-    0.0,
-    1.0
-   ],
-   "limits": [
-    0,
-    310
-   ],
-   "unit": "mm"
-  },
-  "about_move.y": {
-   "node": "about_folder",
-   "type": "slide",
-   "axis": [
-    0.0,
-    -1.0,
-    0.0
-   ],
-   "limits": [
-    0,
-    340
-   ],
-   "unit": "mm"
-  },
-  "about_open": {
-   "node": "about_cover_pivot",
-   "type": "rotate",
-   "axis": [
-    0.0,
-    0.0,
-    -1.0
-   ],
-   "limits": [
-    0,
-    180
-   ],
-   "unit": "deg"
-  },
   "experience_move.x": {
    "node": "experience_folder",
    "type": "slide",
@@ -258,48 +216,6 @@
    ],
    "unit": "deg"
   },
-  "skills_move.x": {
-   "node": "skills_folder",
-   "type": "slide",
-   "axis": [
-    0.0,
-    0.0,
-    1.0
-   ],
-   "limits": [
-    0,
-    310
-   ],
-   "unit": "mm"
-  },
-  "skills_move.y": {
-   "node": "skills_folder",
-   "type": "slide",
-   "axis": [
-    0.0,
-    -1.0,
-    0.0
-   ],
-   "limits": [
-    0,
-    340
-   ],
-   "unit": "mm"
-  },
-  "skills_open": {
-   "node": "skills_cover_pivot",
-   "type": "rotate",
-   "axis": [
-    0.0,
-    0.0,
-    -1.0
-   ],
-   "limits": [
-    0,
-    180
-   ],
-   "unit": "deg"
-  },
   "certifications_move.x": {
    "node": "certifications_folder",
    "type": "slide",
@@ -369,6 +285,151 @@
     340
    ],
    "unit": "mm"
+  },
+  "about_move": {
+   "node": "about_tag",
+   "type": "rotate",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "limits": [
+    0,
+    105
+   ],
+   "unit": "deg"
+  },
+  "about_move.x": {
+   "node": "about_tag",
+   "type": "slide",
+   "axis": [
+    0.0,
+    0.9135452,
+    -0.4067371
+   ],
+   "limits": [
+    0,
+    500
+   ],
+   "unit": "mm"
+  },
+  "about_move.y": {
+   "node": "about_tag",
+   "type": "slide",
+   "axis": [
+    0.0,
+    0.4067371,
+    0.9135452
+   ],
+   "limits": [
+    0,
+    300
+   ],
+   "unit": "mm"
+  },
+  "about_open": {
+   "node": "about_cover_pivot",
+   "type": "rotate",
+   "axis": [
+    0.0,
+    0.4067371,
+    0.9135452
+   ],
+   "limits": [
+    0,
+    180
+   ],
+   "unit": "deg"
+  },
+  "fan_move.x": {
+   "node": "skills_fan",
+   "type": "slide",
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "limits": [
+    0,
+    250
+   ],
+   "unit": "mm"
+  },
+  "fan_move.y": {
+   "node": "skills_fan",
+   "type": "slide",
+   "axis": [
+    0.0,
+    -1.0,
+    0.0
+   ],
+   "limits": [
+    0,
+    340
+   ],
+   "unit": "mm"
+  },
+  "fan_open": {
+   "node": "skills_cover_pivot",
+   "type": "rotate",
+   "axis": [
+    0.0,
+    -1.0,
+    0.0
+   ],
+   "limits": [
+    0,
+    44
+   ],
+   "unit": "deg"
+  }
+ },
+ "followers": {
+  "skills_design_pivot": {
+   "follows": "fan_open",
+   "ratio": 0.5,
+   "axis": [
+    0.0,
+    -1.0,
+    0.0
+   ]
+  },
+  "skills_frontend_pivot": {
+   "follows": "fan_open",
+   "ratio": 0.04545,
+   "axis": [
+    0.0,
+    -1.0,
+    0.0
+   ]
+  },
+  "skills_ai_pivot": {
+   "follows": "fan_open",
+   "ratio": -0.40909,
+   "axis": [
+    0.0,
+    -1.0,
+    0.0
+   ]
+  },
+  "skills_backend_pivot": {
+   "follows": "fan_open",
+   "ratio": -0.86364,
+   "axis": [
+    0.0,
+    -1.0,
+    0.0
+   ]
+  },
+  "skills_research_pivot": {
+   "follows": "fan_open",
+   "ratio": -1.31818,
+   "axis": [
+    0.0,
+    -1.0,
+    0.0
+   ]
   }
  },
  "stays": {
@@ -447,22 +508,74 @@
   ]
  },
  "clips": {
+  "about_open": [
+   {
+    "joint": "about_move.y",
+    "to": 60.0,
+    "start": 0.0,
+    "duration": 0.4
+   },
+   {
+    "joint": "about_move.x",
+    "to": 330.0,
+    "start": 0.3,
+    "duration": 0.7
+   },
+   {
+    "joint": "about_move",
+    "to": 78.0,
+    "start": 0.4,
+    "duration": 0.7
+   },
+   {
+    "joint": "about_open",
+    "to": 180.0,
+    "start": 0.95,
+    "duration": 0.7
+   }
+  ],
+  "about_return": [
+   {
+    "joint": "about_open",
+    "to": 0,
+    "start": 0.0,
+    "duration": 0.6
+   },
+   {
+    "joint": "about_move",
+    "to": 0,
+    "start": 0.5,
+    "duration": 0.6
+   },
+   {
+    "joint": "about_move.x",
+    "to": 0,
+    "start": 0.6,
+    "duration": 0.7
+   },
+   {
+    "joint": "about_move.y",
+    "to": 0,
+    "start": 1.3,
+    "duration": 0.45
+   }
+  ],
   "open_case": [
    {
     "joint": "clasp_left_flip",
-    "to": 115,
+    "to": 115.0,
     "start": 0.0,
     "duration": 0.25
    },
    {
     "joint": "clasp_right_flip",
-    "to": 115,
+    "to": 115.0,
     "start": 0.05,
     "duration": 0.25
    },
    {
     "joint": "button_left_slide",
-    "to": 5,
+    "to": 5.0,
     "start": 0.0,
     "duration": 0.12
    },
@@ -474,7 +587,7 @@
    },
    {
     "joint": "button_right_slide",
-    "to": 5,
+    "to": 5.0,
     "start": 0.0,
     "duration": 0.12
    },
@@ -486,85 +599,33 @@
    },
    {
     "joint": "lid_open",
-    "to": 105,
+    "to": 105.0,
     "start": 0.6,
     "duration": 1.5
-   }
-  ],
-  "about_open": [
-   {
-    "joint": "about_move.x",
-    "to": 290,
-    "start": 0.0,
-    "duration": 0.7
-   },
-   {
-    "joint": "about_move.y",
-    "to": 330,
-    "start": 0.72,
-    "duration": 0.7
-   },
-   {
-    "joint": "about_move.x",
-    "to": 90,
-    "start": 1.0,
-    "duration": 0.6
-   },
-   {
-    "joint": "about_open",
-    "to": 180,
-    "start": 1.25,
-    "duration": 0.7
-   }
-  ],
-  "about_return": [
-   {
-    "joint": "about_open",
-    "to": 0,
-    "start": 0.0,
-    "duration": 0.5
-   },
-   {
-    "joint": "about_move.x",
-    "to": 290,
-    "start": 0.38,
-    "duration": 0.48
-   },
-   {
-    "joint": "about_move.y",
-    "to": 0,
-    "start": 0.74,
-    "duration": 0.58
-   },
-   {
-    "joint": "about_move.x",
-    "to": 0,
-    "start": 1.27,
-    "duration": 0.5
    }
   ],
   "experience_open": [
    {
     "joint": "experience_move.x",
-    "to": 290,
+    "to": 290.0,
     "start": 0.0,
     "duration": 0.7
    },
    {
     "joint": "experience_move.y",
-    "to": 330,
+    "to": 330.0,
     "start": 0.72,
     "duration": 0.7
    },
    {
     "joint": "experience_move.x",
-    "to": 90,
+    "to": 90.0,
     "start": 1.0,
     "duration": 0.6
    },
    {
     "joint": "experience_open",
-    "to": 180,
+    "to": 180.0,
     "start": 1.25,
     "duration": 0.7
    }
@@ -578,7 +639,7 @@
    },
    {
     "joint": "experience_move.x",
-    "to": 290,
+    "to": 290.0,
     "start": 0.38,
     "duration": 0.48
    },
@@ -598,25 +659,25 @@
   "education_open": [
    {
     "joint": "education_move.x",
-    "to": 290,
+    "to": 273.0,
     "start": 0.0,
     "duration": 0.7
    },
    {
     "joint": "education_move.y",
-    "to": 330,
+    "to": 319.0,
     "start": 0.72,
     "duration": 0.7
    },
    {
     "joint": "education_move.x",
-    "to": 90,
+    "to": 73.0,
     "start": 1.0,
     "duration": 0.6
    },
    {
     "joint": "education_open",
-    "to": 180,
+    "to": 180.0,
     "start": 1.25,
     "duration": 0.7
    }
@@ -630,7 +691,7 @@
    },
    {
     "joint": "education_move.x",
-    "to": 290,
+    "to": 273.0,
     "start": 0.38,
     "duration": 0.48
    },
@@ -650,25 +711,25 @@
   "projects_open": [
    {
     "joint": "projects_move.x",
-    "to": 290,
+    "to": 256.0,
     "start": 0.0,
     "duration": 0.7
    },
    {
     "joint": "projects_move.y",
-    "to": 330,
+    "to": 308.0,
     "start": 0.72,
     "duration": 0.7
    },
    {
     "joint": "projects_move.x",
-    "to": 90,
+    "to": 56.0,
     "start": 1.0,
     "duration": 0.6
    },
    {
     "joint": "projects_open",
-    "to": 180,
+    "to": 180.0,
     "start": 1.25,
     "duration": 0.7
    }
@@ -682,7 +743,7 @@
    },
    {
     "joint": "projects_move.x",
-    "to": 290,
+    "to": 256.0,
     "start": 0.38,
     "duration": 0.48
    },
@@ -699,80 +760,28 @@
     "duration": 0.5
    }
   ],
-  "skills_open": [
-   {
-    "joint": "skills_move.x",
-    "to": 290,
-    "start": 0.0,
-    "duration": 0.7
-   },
-   {
-    "joint": "skills_move.y",
-    "to": 330,
-    "start": 0.72,
-    "duration": 0.7
-   },
-   {
-    "joint": "skills_move.x",
-    "to": 90,
-    "start": 1.0,
-    "duration": 0.6
-   },
-   {
-    "joint": "skills_open",
-    "to": 180,
-    "start": 1.25,
-    "duration": 0.7
-   }
-  ],
-  "skills_return": [
-   {
-    "joint": "skills_open",
-    "to": 0,
-    "start": 0.0,
-    "duration": 0.5
-   },
-   {
-    "joint": "skills_move.x",
-    "to": 290,
-    "start": 0.38,
-    "duration": 0.48
-   },
-   {
-    "joint": "skills_move.y",
-    "to": 0,
-    "start": 0.74,
-    "duration": 0.58
-   },
-   {
-    "joint": "skills_move.x",
-    "to": 0,
-    "start": 1.27,
-    "duration": 0.5
-   }
-  ],
   "certifications_open": [
    {
     "joint": "certifications_move.x",
-    "to": 290,
+    "to": 239.0,
     "start": 0.0,
     "duration": 0.7
    },
    {
     "joint": "certifications_move.y",
-    "to": 330,
+    "to": 297.0,
     "start": 0.72,
     "duration": 0.7
    },
    {
     "joint": "certifications_move.x",
-    "to": 90,
+    "to": 39.0,
     "start": 1.0,
     "duration": 0.6
    },
    {
     "joint": "certifications_open",
-    "to": 180,
+    "to": 180.0,
     "start": 1.25,
     "duration": 0.7
    }
@@ -786,7 +795,7 @@
    },
    {
     "joint": "certifications_move.x",
-    "to": 290,
+    "to": 239.0,
     "start": 0.38,
     "duration": 0.48
    },
@@ -803,16 +812,56 @@
     "duration": 0.5
    }
   ],
+  "skills_open": [
+   {
+    "joint": "fan_move.x",
+    "to": 90.0,
+    "start": 0.0,
+    "duration": 0.45
+   },
+   {
+    "joint": "fan_move.y",
+    "to": 280.0,
+    "start": 0.42,
+    "duration": 0.7
+   },
+   {
+    "joint": "fan_open",
+    "to": 44.0,
+    "start": 0.95,
+    "duration": 0.8
+   }
+  ],
+  "skills_return": [
+   {
+    "joint": "fan_open",
+    "to": 0,
+    "start": 0.0,
+    "duration": 0.6
+   },
+   {
+    "joint": "fan_move.y",
+    "to": 0,
+    "start": 0.55,
+    "duration": 0.65
+   },
+   {
+    "joint": "fan_move.x",
+    "to": 0,
+    "start": 1.22,
+    "duration": 0.5
+   }
+  ],
   "card_show": [
    {
     "joint": "card_move.x",
-    "to": 80,
+    "to": 80.0,
     "start": 0.0,
     "duration": 0.45
    },
    {
     "joint": "card_move.y",
-    "to": 300,
+    "to": 300.0,
     "start": 0.47,
     "duration": 0.8
    },
@@ -826,7 +875,7 @@
   "card_hide": [
    {
     "joint": "card_move.x",
-    "to": 80,
+    "to": 80.0,
     "start": 0.0,
     "duration": 0.55
    },
@@ -846,7 +895,7 @@
   "close_case": [
    {
     "joint": "clasp_left_flip",
-    "to": 105,
+    "to": 105.0,
     "start": 0.0,
     "duration": 0.1
    },
@@ -871,16 +920,42 @@
   ]
  },
  "cameras": {
+  "about": {
+   "target": [
+    -0.07,
+    0.325,
+    0.355
+   ],
+   "position": [
+    -0.07,
+    0.4338,
+    0.8669
+   ],
+   "fov": 35
+  },
+  "case_shut": {
+   "target": [
+    0.0,
+    0.06,
+    0.105
+   ],
+   "position": [
+    0.164,
+    1.1211,
+    1.272
+   ],
+   "fov": 35
+  },
   "case_open": {
    "target": [
     0.0,
-    0.2,
-    -0.04
+    0.16,
+    0.05
    ],
    "position": [
-    0.4445,
-    1.2154,
-    1.1812
+    0.5129,
+    1.3316,
+    1.4591
    ],
    "fov": 35
   },
@@ -897,6 +972,19 @@
    ],
    "fov": 35
   },
+  "skills": {
+   "target": [
+    -0.05,
+    0.355,
+    0.12
+   ],
+   "position": [
+    -0.05,
+    0.4836,
+    0.7249
+   ],
+   "fov": 35
+  },
   "card": {
    "target": [
     0.0,
@@ -909,19 +997,6 @@
     0.5068
    ],
    "fov": 35
-  },
-  "case_shut": {
-   "target": [
-    0.0,
-    0.085,
-    0.01
-   ],
-   "position": [
-    0.2025,
-    0.952,
-    0.8223
-   ],
-   "fov": 35
   }
  },
  "pages": {
@@ -930,12 +1005,33 @@
    0.202
   ],
   "anchors": [
-   "about_page_anchor",
    "experience_page_anchor",
    "education_page_anchor",
    "projects_page_anchor",
-   "skills_page_anchor",
    "certifications_page_anchor"
+  ]
+ },
+ "about": {
+  "size_m": [
+   0.066,
+   0.082
+  ],
+  "anchors": [
+   "about_photo_anchor",
+   "about_text_anchor"
+  ]
+ },
+ "skills": {
+  "size_m": [
+   0.05,
+   0.106
+  ],
+  "anchors": [
+   "skills_design_anchor",
+   "skills_frontend_anchor",
+   "skills_ai_anchor",
+   "skills_backend_anchor",
+   "skills_research_anchor"
   ]
  },
  "card": {

@@ -1,17 +1,31 @@
-import { Color, Float32BufferAttribute, Group, Mesh, MeshStandardMaterial } from 'three';
+import { BoxGeometry, Color, Float32BufferAttribute, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, Vector3 } from 'three';
 import type { Material, Object3D } from 'three';
-import { addGrain } from './leather';
-import type { Leather } from './leather';
+import { coarsenGrain } from './leather';
 import { SECTIONS } from './pages';
 import type { Section } from './pages';
+import { Swatches } from './swatches';
 
-/** What can come out of the case. */
+/** What can come out of the case, or off its handle. */
 export type Slot = 'card' | Section;
 export const SLOTS: Slot[] = [...SECTIONS, 'card'];
 
+/** The sections that are folders, from front to back. */
+export const FOLDERS = ['experience', 'education', 'projects', 'certifications'] as const;
+export type FolderSection = (typeof FOLDERS)[number];
+export const isFolder = (slot: string | null): slot is FolderSection => FOLDERS.some((f) => f === slot);
+
+/** The names of what each thing is, in the model. */
+const objectName = (slot: Slot) =>
+  slot === 'card' ? 'business_card' : slot === 'about' ? 'about_tag' : slot === 'skills' ? 'skills_fan' : `${slot}_folder`;
+
 /** One thing that comes out: a group to nudge it with, beside its own clips, and its own materials. */
 export interface Part {
+  object: Object3D;
+  /** Where the object is while put away. */
+  home: Vector3;
   nudge: Group;
+  /** How far a folder is moved while put away, to sit less steeply than in the model. */
+  settle: Vector3;
   /** The hinge of a folder's cover. */
   hinge?: Object3D;
   materials: { material: MeshStandardMaterial; color: Color }[];
@@ -19,41 +33,57 @@ export interface Part {
 
 const PAPER = 'card_fbf5e6';
 const LETTERING = 'card_3b2115';
+/** What stands in for writing and photos, where the real ones go. */
+const PLACEHOLDER = /_page(_|$)|^skills_[a-z]+_text|about_(photo|text)/;
 
 /** Folder tabs are this much taller than in the model, from where they leave the folder, in metres. */
 const TALLER = 1.15;
 const TAB_FOOT = 0.2235;
 
+/** How far each folder stands above and behind the one in front, in the model and here, in metres. */
+const STEP = { model: { up: 0.017, back: 0.011 }, here: { up: 0.0095, back: 0.0085 } };
+
+/** Room around the tag that still counts as on it, as it is small on the screen. In metres. */
+const TAG_REACH = [0.115, 0.05, 0.15] as const;
+
 /** Copies the model and readies it for the scene. */
-export function rig(model: Object3D, leather: Leather) {
+export function rig(model: Object3D) {
   const scene = model.clone(true);
   scene.traverse((o) => {
     if (!(o instanceof Mesh)) return;
     o.castShadow = o.receiveShadow = true;
-    // Marks that stand in for writing on the paper, where the real pages go
-    if (o.material.name !== PAPER && /_page(_|$)/.test(o.parent!.name + o.name)) o.visible = false;
+    if (o.material.name !== PAPER && (PLACEHOLDER.test(o.name) || PLACEHOLDER.test(o.parent!.name))) o.visible = false;
   });
-  for (const section of SECTIONS) raiseTab(scene.getObjectByName(section)!);
-  const pocket = splitCardPocket(scene.getObjectByName('small_pockets')!);
-  addGrain(scene, leather);
+  for (const section of FOLDERS) raiseTab(scene.getObjectByName(section)!);
+  const pockets = splitPockets(scene.getObjectByName('small_pockets')!);
+  coarsenGrain(scene);
+
+  const tag = scene.getObjectByName('about_tag')!;
+  const reach = new Mesh(new BoxGeometry(...TAG_REACH), new MeshBasicMaterial());
+  reach.visible = false; // not drawn, but the pointer still finds it
+  tag.add(reach);
 
   const parts = Object.fromEntries(
     SLOTS.map((slot): [Slot, Part] => {
-      const object = scene.getObjectByName(slot === 'card' ? 'business_card' : `${slot}_folder`)!;
+      const object = scene.getObjectByName(objectName(slot))!;
       const nudge = new Group();
       object.parent!.add(nudge);
       nudge.add(object);
+      const place = isFolder(slot) ? FOLDERS.indexOf(slot) : 0;
       return [
         slot,
         {
+          object,
+          home: object.position.clone(),
           nudge,
-          hinge: scene.getObjectByName(`${slot}_cover_pivot`),
-          materials: ownMaterials(slot === 'card' ? [object, pocket] : [object]),
+          settle: new Vector3(0, STEP.here.back - STEP.model.back, STEP.here.up - STEP.model.up).multiplyScalar(place),
+          hinge: isFolder(slot) ? scene.getObjectByName(`${slot}_cover_pivot`) : undefined,
+          materials: ownMaterials(slot === 'card' || slot === 'skills' ? [object, pockets[slot]] : [object]),
         },
       ];
     }),
   ) as Record<Slot, Part>;
-  return { scene, parts };
+  return { scene, parts, swatches: new Swatches(scene) };
 }
 
 /** Makes a folder's tab and label taller. The lettering keeps its shape, in the middle of the label. */
@@ -74,30 +104,37 @@ function raiseTab(back: Object3D) {
   });
 }
 
-/** The card's pocket and the pen holder are one part in the model. Moves the pocket to its own group. */
-function splitCardPocket(both: Object3D) {
-  const pocket = new Group();
-  pocket.name = 'card_pocket';
-  pocket.position.copy(both.position);
-  pocket.quaternion.copy(both.quaternion);
-  pocket.scale.copy(both.scale);
-  both.parent!.add(pocket);
+/** The pen holder and the pockets for the swatches and the card are one part in the model. Gives the pockets their own groups. */
+function splitPockets(all: Object3D) {
+  const pocket = (name: string) => {
+    const group = new Group();
+    group.name = name;
+    group.position.copy(all.position);
+    group.quaternion.copy(all.quaternion);
+    group.scale.copy(all.scale);
+    all.parent!.add(group);
+    return group;
+  };
+  const pockets = { skills: pocket('skills_pocket'), card: pocket('card_pocket') };
   const meshes: Mesh[] = [];
-  both.traverse((o) => void (o instanceof Mesh && meshes.push(o)));
+  all.traverse((o) => void (o instanceof Mesh && meshes.push(o)));
   for (const mesh of meshes) {
     const { position } = mesh.geometry.attributes;
     const index = mesh.geometry.index!;
-    const sides: [number[], number[]] = [[], []];
+    const triangles = { pens: [] as number[], skills: [] as number[], card: [] as number[] };
     for (let i = 0; i < index.count; i += 3) {
       const corners = [index.getX(i), index.getX(i + 1), index.getX(i + 2)];
-      sides[position.getX(corners[0]) > 0 ? 1 : 0].push(...corners);
+      const across = position.getX(corners[0]) * all.scale.x + all.position.x;
+      triangles[across < -0.09 ? 'pens' : across < 0.02 ? 'skills' : 'card'].push(...corners);
     }
-    const right = new Mesh(mesh.geometry.clone().setIndex(sides[1]), mesh.material);
-    right.castShadow = right.receiveShadow = true;
-    pocket.add(right);
-    mesh.geometry = mesh.geometry.clone().setIndex(sides[0]);
+    for (const which of ['skills', 'card'] as const) {
+      const part = new Mesh(mesh.geometry.clone().setIndex(triangles[which]), mesh.material);
+      part.castShadow = part.receiveShadow = true;
+      pockets[which].add(part);
+    }
+    mesh.geometry = mesh.geometry.clone().setIndex(triangles.pens);
   }
-  return pocket;
+  return pockets;
 }
 
 /** Gives objects materials that nothing else shares, so that they can be lit on their own. */
