@@ -22,7 +22,6 @@ export function SkillsPanel({ at, onChoose, onHover }: SkillsPanelProps) {
   const { label, items } = STRIPS[at];
   return (
     <section ref={panel} tabIndex={-1} className="skills-panel" aria-label={skills.label}>
-      <p className="skills-intro">{skills.intro}</p>
       {STRIPS.map((strip, i) => (
         <button
           key={strip.label}
