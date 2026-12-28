@@ -25,9 +25,7 @@ const TIP = 0.4;
 /** A finger that moves less than this, in pixels, is a tap. */
 const TAP = 8;
 /** Seconds to become a page, to go back, and to fade when motion is reduced. */
-const TIME = { open: 1.35, close: 1.1, spring: 0.25, fade: 0.25 };
-/** How far back a page has to be pulled for it to go, as a share of the whole journey. */
-const PULL = 0.12 * (1 - EDGE);
+const TIME = { open: 1.35, close: 1.1, fade: 0.25 };
 
 export interface CardHolderHandle {
   /** Turns the holder with a finger, by pixels. */
@@ -38,10 +36,6 @@ export interface CardHolderHandle {
   show: (section: Section) => void;
   open: (section: Section) => void;
   close: () => void;
-  /** Draws an open page part of the way back. From 1 it goes back when let go, and it can be drawn to 2. */
-  pull: (share: number) => void;
-  /** Lets a pulled page spring open again. */
-  release: () => void;
 }
 
 interface CardHolderProps {
@@ -117,8 +111,6 @@ export function CardHolder({ ref, start, reducedMotion, onPick, onFly, onLand }:
     /** How fast it is going, as a share of the journey per second, and how fast it set off. */
     speed: 0,
     launch: 0,
-    /** Where a finger is holding it. */
-    pulled: null as number | null,
     fresh: false,
   });
 
@@ -126,9 +118,9 @@ export function CardHolder({ ref, start, reducedMotion, onPick, onFly, onLand }:
     const fly = (to: 0 | 1, seconds: number) => {
       const now = flight.current;
       const time = reducedMotion ? TIME.fade : seconds;
-      // A pull hands its speed on, so that the page never stops between the finger and the flight
+      // Turning back part of the way hands the speed on, so that the card never stops dead
       const launch = now.at === 0 ? 1 : MathUtils.clamp((now.speed * time) / (to - now.at || 1), 0, 2.5);
-      Object.assign(now, { from: now.at, to, clock: 0, seconds: time, launch, pulled: null, fresh: true });
+      Object.assign(now, { from: now.at, to, clock: 0, seconds: time, launch, fresh: true });
       invalidate();
     };
     return {
@@ -161,14 +153,6 @@ export function CardHolder({ ref, start, reducedMotion, onPick, onFly, onLand }:
       },
       close() {
         fly(0, TIME.close);
-      },
-      pull(share) {
-        flight.current.pulled = 1 - PULL * share;
-        flight.current.clock = 1;
-        invalidate();
-      },
-      release() {
-        if (flight.current.pulled !== null) fly(1, TIME.spring);
       },
     };
   }, [invalidate, reducedMotion]);
@@ -217,13 +201,8 @@ export function CardHolder({ ref, start, reducedMotion, onPick, onFly, onLand }:
       if (trip.clock === 1) trip.at = trip.to;
       else settling = true;
     }
-    if (trip.pulled !== null) {
-      // Close behind the finger, which evens out a wheel's steps
-      trip.at = MathUtils.damp(trip.at, trip.pulled, 35, delta);
-      if (Math.abs(trip.at - trip.pulled) > 0.0002) settling = true;
-    }
     trip.speed = MathUtils.lerp(trip.speed, (trip.at - before) / delta, 0.5);
-    const landed = trip.section !== null && trip.pulled === null && trip.clock === 1 && trip.at === trip.to;
+    const landed = trip.section !== null && trip.clock === 1 && trip.at === trip.to;
 
     cards.forEach(({ section, node, rest, up, clear }) => {
       const at = section === trip.section && !reducedMotion ? trip.at : 0;

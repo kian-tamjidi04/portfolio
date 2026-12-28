@@ -108,6 +108,8 @@ export interface AboutCard extends CardBase {
   bio: string[];
   beliefs: string[];
   hobbies: string[];
+  /** Shown under the portrait on a phone. */
+  facts: { label: string; value: string }[];
   /** Shown on the briefcase's luggage tag. */
   favourites: { label: string; value: string }[];
 }
@@ -182,6 +184,11 @@ export const portfolioCards: PortfolioCard[] = [
       'Listening to and/or playing jazz on my sax',
       'Exploring new food spots',
       'Enjoying (at least one) coffee in the sun',
+    ],
+    facts: [
+      { label: 'Occupation', value: 'Computer Science Finalist' },
+      { label: 'Graduation', value: 'Summer ’27' },
+      { label: 'Area of Interest', value: 'Frontend Engineering and UX Design' },
     ],
     favourites: [
       { label: 'Favourite Quote', value: 'Stay hungry, stay foolish' },

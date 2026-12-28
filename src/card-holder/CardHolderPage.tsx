@@ -121,7 +121,7 @@ export function CardHolderPage() {
 
   const fly = useCallback(
     (at: number) => {
-      // Opening shows the top of the page, and pulling or closing the middle of what was being read
+      // Opening shows the top of the page, and closing the middle of what was being read
       if (page.current) placePage(page.current, at, opened.current ? 0.5 : 0, reducedMotion);
     },
     [reducedMotion],
@@ -130,8 +130,6 @@ export function CardHolderPage() {
   useLayoutEffect(() => {
     if (section && stage === 'opening') fly(0);
   }, [section, stage, fly]);
-  const pull = useCallback((share: number) => holder.current?.pull(share), []);
-  const release = useCallback(() => holder.current?.release(), []);
 
   const finger = useRef<{ id: number; x: number; y: number; moved: boolean } | null>(null);
   const onDown = (e: PointerEvent) => {
@@ -240,8 +238,6 @@ export function CardHolderPage() {
           ref={page}
           section={section}
           ready={stage === 'reading'}
-          onPull={pull}
-          onRelease={release}
           onClose={close}
         />
       )}
