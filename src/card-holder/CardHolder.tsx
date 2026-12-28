@@ -1,10 +1,11 @@
-import { useEffect, useImperativeHandle, useMemo, useRef } from 'react';
+import { use, useEffect, useImperativeHandle, useMemo, useRef } from 'react';
 import type { Ref } from 'react';
 import { useGLTF } from '@react-three/drei';
 import { useFrame, useThree } from '@react-three/fiber';
 import type { ThreeEvent } from '@react-three/fiber';
 import { MathUtils, Mesh, MeshStandardMaterial, Vector3 } from 'three';
 import type { Group, Object3D } from 'three';
+import { fontReady } from '../briefcase/letters';
 import { inlayMonogram } from '../briefcase/monogram';
 import { SECTIONS } from '../briefcase/pages';
 import type { Section } from '../briefcase/pages';
@@ -92,6 +93,7 @@ function prepare(model: Object3D) {
 
 export function CardHolder({ ref, start, reducedMotion, onPick, onFly, onLand }: CardHolderProps) {
   const gltf = useGLTF(MODEL);
+  use(fontReady);
   const { scene, cards, metal } = useMemo(() => prepare(gltf.scene), [gltf]);
   const invalidate = useThree((three) => three.invalidate);
   const gl = useThree((three) => three.gl);

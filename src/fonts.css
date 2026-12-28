@@ -1,48 +1,40 @@
-/* Shared by the live page (index.css) and the briefcase preview. */
+/* The typeface and type scale, shared by the live page (index.css) and the briefcase preview. */
+
+/* Variable: this one file holds every weight. Latin only. Licence beside it, in PlusJakartaSans-OFL.txt. */
 @font-face {
-  font-family: 'Apple Garamond';
-  src: url('./assets/fonts/AppleGaramond-Light.woff2') format('woff2');
-  font-weight: 300;
+  font-family: 'Plus Jakarta Sans';
+  src: url('./assets/fonts/PlusJakartaSans.woff2') format('woff2');
+  font-weight: 200 800;
   font-style: normal;
   font-display: swap;
 }
 
-@font-face {
-  font-family: 'Apple Garamond';
-  src: url('./assets/fonts/AppleGaramond-LightItalic.woff2') format('woff2');
-  font-weight: 300;
-  font-style: italic;
-  font-display: swap;
+:root {
+  /* The 3D lettering names the typeface again, in briefcase/letters.ts */
+  --font: 'Plus Jakarta Sans', system-ui, sans-serif;
+  --weight-regular: 400;
+  --weight-bold: 600;
 }
 
-@font-face {
-  font-family: 'Apple Garamond';
-  src: url('./assets/fonts/AppleGaramond.woff2') format('woff2');
-  font-weight: 400;
-  font-style: normal;
-  font-display: swap;
+/* The typeface's own space is narrow enough for words to run together */
+* {
+  word-spacing: 0.07em;
 }
 
-@font-face {
-  font-family: 'Apple Garamond';
-  src: url('./assets/fonts/AppleGaramond-Italic.woff2') format('woff2');
-  font-weight: 400;
-  font-style: italic;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: 'Apple Garamond';
-  src: url('./assets/fonts/AppleGaramond-Bold.woff2') format('woff2');
-  font-weight: 700;
-  font-style: normal;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: 'Apple Garamond';
-  src: url('./assets/fonts/AppleGaramond-BoldItalic.woff2') format('woff2');
-  font-weight: 700;
-  font-style: italic;
-  font-display: swap;
+/*
+ * The only font sizes on the site. An open folder is drawn smaller than it is laid out, so it sets a zoom
+ * that makes up for that, and the same steps look the same size there.
+ */
+:root,
+.folder {
+  /* Labels, dates, tags and notes */
+  --text-sm: calc(0.875rem * var(--type-zoom, 1));
+  /* Reading text and buttons */
+  --text-md: calc(1rem * var(--type-zoom, 1));
+  /* Headings within a page */
+  --text-lg: calc(1.25rem * var(--type-zoom, 1));
+  /* Titles */
+  --text-xl: calc(1.75rem * var(--type-zoom, 1));
+  /* The name */
+  --text-display: clamp(2.25rem, 1.5rem + 2.5vw, 3.75rem);
 }

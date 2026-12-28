@@ -137,7 +137,12 @@ not viewport width.
 - Icons: Font Awesome React components for glyphs; brand/company SVGs live in `public/`
   and are referenced by relative URL from `content.ts` (`'./github.svg'`), then mirrored
   into `docs/` by the build copy.
-- Fonts: one `'Apple Garamond'` family at weights 300/400/700 (+ italics), `.woff2`,
-  declared in `index.css` from `src/assets/fonts/`.
+- Fonts: one family, Plus Jakarta Sans, as a single variable `.woff2` in `src/assets/fonts/`.
+  `src/fonts.css` declares it along with the only type tokens on the site, shared by the live
+  page, the briefcase and the card holder: five sizes (`--text-sm/md/lg/xl/display`) and two
+  weights (`--weight-regular/bold`). Don't add literal `font-size`s. `.folder` sets
+  `--type-zoom` because its pages are drawn smaller than they are laid out.
+- Lettering in the 3D scenes (labels, tag, swatches, business card, metal cards) is drawn on
+  canvases with `setType()` from `src/briefcase/letters.ts`, over the models' own lettering.
 - `concepts/` holds untracked standalone design experiments; it is not part of the
   deployed site.

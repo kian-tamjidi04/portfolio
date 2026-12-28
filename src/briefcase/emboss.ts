@@ -1,6 +1,6 @@
 import { CanvasTexture, Color, Float32BufferAttribute, Mesh, MeshStandardMaterial, Vector3 } from 'three';
 import type { BufferGeometry, Object3D } from 'three';
-import { fillLetters } from './letters';
+import { CAPITALS, setType } from './letters';
 import { inlayMonogram } from './monogram';
 import { areaOf, cornersOf, isWithin, layOver, surfaceOf } from './surface';
 import type { Area, Face, Surface } from './surface';
@@ -9,8 +9,9 @@ import type { Area, Face, Surface } from './surface';
 const FACE: Face = { across: new Vector3(1, 0, 0), down: new Vector3(0, 0, 1), out: new Vector3(0, 1, 0) };
 /** The gold of the monogram above the lettering. */
 const FOIL = '#e6bb66';
-/** How much larger the lettering is than in the model, now that no label has to fit around it. */
-const LARGER = 1.2;
+/** What it says, and its font size in the mesh's own units. */
+const WORDS = 'About Me';
+const SIZE = 0.27;
 /** The lettering's texture, in pixels to the mesh's own unit. */
 const DETAIL = 900;
 /** The leather that is patched, around the middle of the label: half its width and height, in the mesh's own units. */
@@ -36,7 +37,7 @@ export function embossTag(flap: Object3D) {
   const geometry = layOver(surface, [cornersOf(area)], FACE, LIFT);
   geometry.setAttribute('press', new Float32BufferAttribute([0, 1, 0, 0, 1, 0, 1, 1], 2));
 
-  const patch = new Mesh(geometry, pressed(leather.material, lettering(text.geometry)));
+  const patch = new Mesh(geometry, pressed(leather.material, lettering()));
   patch.receiveShadow = true;
   leather.parent!.add(patch);
   inlayMonogram(foil, leather, FACE, { weight: 0.062, lift: 2 * LIFT });
@@ -61,22 +62,17 @@ function withoutRidges(geometry: BufferGeometry, surface: Surface, area: Area) {
   return geometry.clone().setIndex(kept);
 }
 
-/** The model's own lettering as a mask: white where the leather is pressed in. */
-function lettering(text: BufferGeometry) {
+/** The lettering as a mask: white where the leather is pressed in. */
+function lettering() {
   const canvas = document.createElement('canvas');
   canvas.width = Math.round(2 * PATCH.x * DETAIL);
   canvas.height = Math.round(2 * PATCH.z * DETAIL);
   const pen = canvas.getContext('2d')!;
   pen.fillRect(0, 0, canvas.width, canvas.height);
-  text.computeBoundingBox();
-  const middle = text.boundingBox!.getCenter(new Vector3());
-  const { position } = text.attributes;
-  fillLetters(
-    pen,
-    text,
-    (i) => canvas.width / 2 + (position.getX(i) - middle.x) * LARGER * DETAIL,
-    (i) => canvas.height / 2 + (position.getZ(i) - middle.z) * LARGER * DETAIL,
-  );
+  setType(pen, SIZE * DETAIL);
+  pen.textAlign = 'center';
+  pen.fillStyle = '#fff';
+  pen.fillText(WORDS, canvas.width / 2, (canvas.height + CAPITALS * SIZE * DETAIL) / 2);
   const texture = new CanvasTexture(canvas);
   texture.anisotropy = 8;
   return texture;

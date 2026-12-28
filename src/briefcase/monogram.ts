@@ -1,5 +1,7 @@
 import { CanvasTexture, Mesh, MeshStandardMaterial } from 'three';
 import type { Object3D, Texture } from 'three';
+import { setType } from './letters';
+import { name } from './pages';
 import { areaOf, cornersOf, layOver, surfaceOf } from './surface';
 import type { Face } from './surface';
 
@@ -61,10 +63,20 @@ export function inlayMonogram(foil: Mesh, leather: Mesh, face: Face, { weight, l
 }
 
 /** Where the initials are on the business card's print, in pixels, and its colours. */
-const PRINTED = { left: 790, top: 429, width: 151, height: 153, weight: 10, ink: '#292217', paper: '#f7f1e3' };
+const PRINTED = { left: 790, top: 429, width: 151, weight: 10, ink: '#292217', paper: '#f7f1e3' };
 
-/** Prints the initials on the business card, over the ones in the model's texture. */
-export function printMonogram(card: Object3D) {
+/** The business card's lines, by where their baselines are, in pixels. CardLinks.tsx lays the links over the last three. */
+const LINES = [
+  { text: name, y: 171, size: 90, weight: 600 },
+  { text: 'Design Engineer', y: 252, size: 48, weight: 400 },
+  { text: 'LinkedIn', y: 447, size: 40, weight: 600 },
+  { text: 'Email', y: 513, size: 40, weight: 600 },
+  { text: 'GitHub', y: 578, size: 40, weight: 600 },
+] as const;
+const MARGIN = { text: 90, paper: 40 };
+
+/** Prints the business card again, over the model's texture, which has another typeface and other initials. */
+export function printCard(card: Object3D) {
   card.traverse((o) => {
     if (!(o instanceof Mesh) || o.material.name !== 'business_card_front') return;
     const material = (o.material as MeshStandardMaterial).clone();
@@ -74,9 +86,14 @@ export function printMonogram(card: Object3D) {
     canvas.height = given.image.height;
     const pen = canvas.getContext('2d')!;
     pen.drawImage(given.image, 0, 0);
-    const { left, top, width, height, weight, ink, paper } = PRINTED;
+    const { left, top, width, weight, ink, paper } = PRINTED;
     pen.fillStyle = paper;
-    pen.fillRect(left - 6, top - 6, width + 12, height + 12);
+    pen.fillRect(MARGIN.paper, MARGIN.paper, canvas.width - 2 * MARGIN.paper, canvas.height - 2 * MARGIN.paper);
+    pen.fillStyle = ink;
+    for (const { text, y, size, weight } of LINES) {
+      setType(pen, size, weight);
+      pen.fillText(text, MARGIN.text, y);
+    }
     pen.strokeStyle = ink;
     pen.lineWidth = weight;
     pen.lineCap = 'round';

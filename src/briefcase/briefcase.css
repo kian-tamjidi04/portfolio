@@ -33,8 +33,8 @@ body,
 body {
   background: var(--lining);
   color: var(--ink);
-  font-family: 'Apple Garamond', Garamond, Georgia, serif;
-  font-variant-numeric: lining-nums;
+  font-family: var(--font);
+  line-height: 1.5;
 }
 
 body {
@@ -75,11 +75,12 @@ body:has(.briefcase-dark) {
   margin: 0;
   color: var(--label-ink);
   /* Scales with the window, to stay clear of the open lid */
-  font-size: clamp(2.75rem, 5vw, 5.5rem);
-  font-weight: 400;
+  font-size: var(--text-display);
+  font-weight: var(--weight-regular);
   line-height: 1.1;
   pointer-events: none;
   transition: color 0.6s ease;
+  letter-spacing: -0.02em;
 }
 
 .briefcase-dark h1 {
@@ -121,7 +122,7 @@ body:has(.briefcase-dark) {
   background: var(--paper);
   color: var(--label-ink);
   font: inherit;
-  font-size: 1.15rem;
+  font-size: var(--text-md);
   cursor: pointer;
 }
 
@@ -141,7 +142,7 @@ body:has(.briefcase-dark) {
   border: 1px solid var(--rule);
   border-radius: 0.25rem;
   font: inherit;
-  font-size: 1rem;
+  font-size: var(--text-sm);
 }
 
 /* The case itself is what a pointer uses. This appears for the keyboard. */
@@ -210,7 +211,7 @@ body:has(.briefcase-dark) {
   border-radius: 0.2rem;
   background: var(--label);
   color: var(--label-ink);
-  font-size: 1.25rem;
+  font-size: var(--text-md);
   line-height: 1.2;
   text-align: left;
 }
@@ -251,6 +252,7 @@ body:has(.briefcase-dark) {
   /* Its wrapper takes none, as that lies over the corner of the window rather than the page */
   pointer-events: auto;
   cursor: default;
+  --type-zoom: 1.3;
 }
 
 .folder:focus {
@@ -259,7 +261,7 @@ body:has(.briefcase-dark) {
 
 .folder h2,
 .folder h3 {
-  font-weight: 400;
+  font-weight: var(--weight-regular);
 }
 
 .folder-index,
@@ -284,7 +286,7 @@ body:has(.briefcase-dark) {
 
 .folder-group h2 {
   margin: 0 0 2px;
-  font-size: 2.2rem;
+  font-size: var(--text-lg);
   line-height: 1.15;
 }
 
@@ -302,7 +304,7 @@ body:has(.briefcase-dark) {
   background: none;
   color: var(--ink-soft);
   font: inherit;
-  font-size: 1.4rem;
+  font-size: var(--text-md);
   line-height: 1.25;
   text-align: left;
   cursor: pointer;
@@ -329,14 +331,13 @@ body:has(.briefcase-dark) {
 }
 
 .folder-when {
-  font-size: 1.15rem;
+  font-size: var(--text-sm);
   white-space: nowrap;
 }
 
-/* Flat indexes have no headings, so their items are larger */
+/* Flat indexes have no headings, so their items are further apart */
 .folder-flat .folder-pick {
   min-height: 54px;
-  font-size: 1.6rem;
 }
 
 /* Schools stand side by side, each reading down: place, qualification, dates */
@@ -363,7 +364,7 @@ body:has(.briefcase-dark) {
 
 /* Breaks a long qualification evenly, and keeps its ring close */
 .folder-education .folder-pick > span:first-child {
-  max-width: 11em;
+  max-width: 13em;
 }
 
 .folder-circle {
@@ -411,6 +412,19 @@ body:has(.briefcase-dark) {
   /* For pages with more on them than fits */
   overflow-y: auto;
   overscroll-behavior: contain;
+  /* The scrollbar goes in the margin, and the bullets' edges aren't cut off */
+  margin: 0 -26px 0 -8px;
+  padding: 0 26px 0 8px;
+}
+
+/* Always there when a page scrolls, which macOS would otherwise hide */
+.folder-text::-webkit-scrollbar {
+  width: 7px;
+}
+
+.folder-text::-webkit-scrollbar-thumb {
+  border-radius: 4px;
+  background: var(--rule);
 }
 
 .folder-text > * {
@@ -424,31 +438,32 @@ body:has(.briefcase-dark) {
 
 .folder-sheet h2 {
   margin: 0;
-  font-size: 2.15rem;
-  line-height: 1.1;
+  text-wrap: balance;
+  font-size: var(--text-xl);
+  line-height: 1.2;
 }
 
 .folder-place {
   margin: 6px 0 0;
   color: var(--ink-muted);
-  font-size: 1.25rem;
+  font-size: var(--text-md);
   line-height: 1.3;
 }
 
 .folder-sheet h3 {
-  margin: 14px 0 0;
+  margin: 20px 0 0;
   color: var(--ink-muted);
-  font-size: 1.25rem;
+  font-size: var(--text-lg);
 }
 
 .folder-sheet ul {
   display: flex;
   flex-direction: column;
-  gap: 9px;
+  gap: 11px;
   margin: 16px 0 0;
   padding: 0 0 0 22px;
-  font-size: 1.3rem;
-  line-height: 1.4;
+  font-size: var(--text-md);
+  line-height: 1.5;
 }
 
 .folder-sheet h3 + ul {
@@ -462,8 +477,8 @@ body:has(.briefcase-dark) {
   justify-content: space-between;
   gap: 0 24px;
   margin-top: auto;
-  font-size: 1.15rem;
-  line-height: 1.4;
+  font-size: var(--text-sm);
+  line-height: 1.5;
 }
 
 .folder-foot::before {
@@ -530,14 +545,14 @@ body:has(.briefcase-dark) {
 
 .tag-photo h2 {
   margin: 14px 0 0;
-  font-size: 2.7rem;
-  line-height: 1.1;
+  font-size: var(--text-xl);
+  line-height: 1.2;
 }
 
 .tag-photo p {
   margin: 2px 0 0;
   color: var(--ink-muted);
-  font-size: 1.45rem;
+  font-size: var(--text-md);
 }
 
 .tag-words {
@@ -546,15 +561,15 @@ body:has(.briefcase-dark) {
 
 .tag-words h2 {
   margin: 0;
-  font-size: 2.5rem;
-  line-height: 1.1;
+  font-size: var(--text-xl);
+  line-height: 1.2;
 }
 
 .tag-words p {
   text-wrap: pretty;
   margin: 14px 0 0;
-  font-size: 1.45rem;
-  line-height: 1.32;
+  font-size: var(--text-md);
+  line-height: 1.45;
 }
 
 .tag-words dl {
@@ -568,15 +583,15 @@ body:has(.briefcase-dark) {
 
 .tag-words dt {
   color: var(--ink-muted);
-  font-size: 1.15rem;
-  font-weight: 400;
-  line-height: 1.2;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-regular);
+  line-height: 1.3;
 }
 
 .tag-words dd {
   margin: 0;
-  font-size: 1.55rem;
-  line-height: 1.2;
+  font-size: var(--text-md);
+  line-height: 1.3;
 }
 
 /* ─── Skills: beside the fan of swatches ───────────────────── */
@@ -592,8 +607,8 @@ body:has(.briefcase-dark) {
   width: min(20rem, 26vw);
   margin: 0;
   color: var(--label);
-  font-size: 1.35rem;
-  line-height: 1.35;
+  font-size: var(--text-md);
+  line-height: 1.5;
   pointer-events: none;
   animation: skills-in 0.6s ease;
 }

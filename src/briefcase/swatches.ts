@@ -12,6 +12,7 @@ import {
 } from 'three';
 import type { Object3D } from 'three';
 import data from './animations.json';
+import { CAPITALS, setType } from './letters';
 import { skills } from './pages';
 
 /** The swatches from front to back: the category in content.ts, a name short enough for its tip, its colour, and its part in the model. */
@@ -287,7 +288,11 @@ function drawBands(i: number) {
   };
 }
 
-const font = (size: number) => `400 ${mm(size)}px "Apple Garamond", Garamond, Georgia, serif`;
+/** Font sizes, in millimetres: a swatch's name, and its skills. */
+const NAME = 5.4;
+const SKILL = 3.8;
+/** How far below its middle a line of text's baseline is. */
+const drop = (size: number) => mm(size * CAPITALS) / 2;
 
 /** A swatch's full name and its skills, to read while it stands up. */
 function drawWriting(i: number) {
@@ -295,23 +300,23 @@ function drawWriting(i: number) {
     const { label, color } = STRIPS[i];
     pen.textBaseline = 'alphabetic';
     pen.fillStyle = inkOn(channelsOf(color));
-    pen.font = font(6.6);
+    setType(pen, mm(NAME));
     const lines = [''];
     for (const word of label.split(' ')) {
       const longer = `${lines.at(-1)} ${word}`.trim();
       if (pen.measureText(longer).width <= SIZE.width - 2 * MARGIN) lines[lines.length - 1] = longer;
       else lines.push(word);
     }
-    const leading = mm(7);
-    const first = TIP / 2 + mm(2.1) - ((lines.length - 1) * leading) / 2;
+    const leading = mm(NAME * 1.2);
+    const first = TIP / 2 + drop(NAME) - ((lines.length - 1) * leading) / 2;
     lines.forEach((line, n) => pen.fillText(line, MARGIN, first + n * leading));
     for (const { item, y, height, color } of bandsOf(i)) {
       pen.fillStyle = inkOn(color);
-      let size = Math.min(5, (height / mm(1)) * 0.68);
-      pen.font = font(size);
+      let size = SKILL;
+      setType(pen, mm(size), 400);
       const wide = pen.measureText(item).width / (SIZE.width - 2 * MARGIN);
-      if (wide > 1) pen.font = font((size /= wide));
-      pen.fillText(item, MARGIN, y + height / 2 + mm(size * 0.33));
+      if (wide > 1) setType(pen, mm((size /= wide)), 400);
+      pen.fillText(item, MARGIN, y + height / 2 + drop(size));
     }
   };
 }
@@ -326,14 +331,12 @@ function drawTip(i: number) {
     pen.textAlign = 'center';
     pen.textBaseline = 'alphabetic';
     pen.fillStyle = inkOn(channelsOf(color));
-    pen.font = font(6.8);
-    pen.fillText(short, 0, mm(2.3));
+    setType(pen, mm(NAME));
+    pen.fillText(short, 0, drop(NAME));
   };
 }
 
 type Drawing = (pen: CanvasRenderingContext2D) => void;
-
-const fontReady = typeof document === 'undefined' ? null : document.fonts.load('400 40px "Apple Garamond"');
 
 function print(draw: Drawing) {
   const canvas = document.createElement('canvas');
@@ -342,15 +345,7 @@ function print(draw: Drawing) {
   const texture = new CanvasTexture(canvas);
   texture.colorSpace = SRGBColorSpace;
   texture.anisotropy = 8;
-  const redraw = () => {
-    pen.clearRect(0, 0, SIZE.width, SIZE.height);
-    pen.save();
-    draw(pen);
-    pen.restore();
-    texture.needsUpdate = true;
-  };
-  redraw();
-  void fontReady?.then(redraw, () => {});
+  draw(pen);
   return texture;
 }
 

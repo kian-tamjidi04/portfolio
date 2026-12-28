@@ -18,7 +18,8 @@ import {
   Vector2,
 } from 'three';
 import type { BufferGeometry, Object3D, WebGLRenderer } from 'three';
-import { fillLetters } from '../briefcase/letters';
+import { CAPITALS, setType } from '../briefcase/letters';
+import { folders } from '../briefcase/pages';
 import type { Section } from '../briefcase/pages';
 import data from './card-animations.json';
 
@@ -58,9 +59,8 @@ const HALF_WIDTH = data.card.size_m[0] / data.card.size_m[1];
 const BAND = { bottom: 0.75, top: 0.97 };
 /** The space beside the lettering and above its capitals, the same both ways so that it sits in the corner. */
 const INSET = 0.1;
-/** The height of the capitals, and of the baseline above the bottom of the model's label. */
-const CAPITALS = 0.088;
-const BASELINE = 0.046;
+/** The font size of the lettering. */
+const SIZE = 0.118;
 /** The lettering's texture, in pixels to the unit. */
 const DETAIL = 1160;
 
@@ -87,30 +87,22 @@ function blank(side: number) {
   return geometry.translate(0, 0, -depth / 2).rotateX(side * LEAN);
 }
 
-/** The model's own lettering, flattened into a mask to engrave: white where the metal is cut away. */
-function lettering(text: BufferGeometry, label: BufferGeometry, side: number) {
+/** A card's name as a mask to engrave: white where the metal is cut away. */
+function lettering(name: string, label: BufferGeometry, side: number) {
   const canvas = document.createElement('canvas');
   canvas.width = Math.round(2 * HALF_WIDTH * DETAIL);
   canvas.height = Math.round((BAND.top - BAND.bottom) * DETAIL);
   const context = canvas.getContext('2d')!;
   context.fillRect(0, 0, canvas.width, canvas.height);
 
-  text.computeBoundingBox();
   label.computeBoundingBox();
-  const ends = [text.boundingBox!.min.x * side, text.boundingBox!.max.x * side];
   // Without a label around it, the lettering lines up with the edge that its label was nearer to
   const onLeft = (label.boundingBox!.min.x + label.boundingBox!.max.x) * side < 0;
-  const shift = onLeft ? INSET - HALF_WIDTH - Math.min(...ends) : HALF_WIDTH - INSET - Math.max(...ends);
-
-  const lift = 1 - INSET - CAPITALS - (label.boundingBox!.min.y + BASELINE);
-
-  const { position } = text.attributes;
-  fillLetters(
-    context,
-    text,
-    (i) => (position.getX(i) * side + shift + HALF_WIDTH) * DETAIL,
-    (i) => (BAND.top - position.getY(i) - lift) * DETAIL,
-  );
+  setType(context, SIZE * DETAIL);
+  context.textAlign = onLeft ? 'left' : 'right';
+  context.fillStyle = '#fff';
+  const baseline = 1 - INSET - CAPITALS * SIZE;
+  context.fillText(name, (onLeft ? INSET : 2 * HALF_WIDTH - INSET) * DETAIL, (BAND.top - baseline) * DETAIL);
 
   const texture = new CanvasTexture(canvas);
   texture.anisotropy = 8;
@@ -248,7 +240,7 @@ export function plate(cards: { section: Section; node: Object3D }[]) {
     });
     const { label_paper: label, label_text: text, [`card_${section}`]: body } = parts;
     const side = data.sides.back.includes(section) ? -1 : 1;
-    const letters = lettering(text.geometry, label.geometry, side);
+    const letters = lettering(folders[section].tab, label.geometry, side);
     made.push(letters);
     label.removeFromParent();
     text.removeFromParent();

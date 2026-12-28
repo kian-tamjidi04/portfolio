@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { use, useEffect, useMemo, useRef } from 'react';
 import type { ComponentRef } from 'react';
 import { OrbitControls, useAnimations, useGLTF } from '@react-three/drei';
 import { useFrame, useThree } from '@react-three/fiber';
@@ -8,6 +8,7 @@ import type { AnimationClip, Camera, Object3D, PerspectiveCamera } from 'three';
 import { CardLinks } from './CardLinks';
 import data from './animations.json';
 import { FolderPages } from './FolderPages';
+import { fontReady } from './letters';
 import { HUSH } from './mood';
 import type { Mood } from './mood';
 import type { Section } from './pages';
@@ -135,6 +136,7 @@ export function Briefcase({
   onDone,
 }: BriefcaseProps) {
   const gltf = useGLTF(MODEL);
+  use(fontReady);
   const { scene, parts, grip, swatches } = useMemo(() => rig(gltf.scene), [gltf]);
   const clips = useMemo(() => gltf.animations.map(adapt), [gltf]);
   const { actions, mixer } = useAnimations(clips, scene);

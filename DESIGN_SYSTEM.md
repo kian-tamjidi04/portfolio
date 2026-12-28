@@ -12,15 +12,15 @@ where a past inconsistency shaped a decision (e.g. why dark mode is gone), it's 
 
 ## 1. Design intent
 
-A **serif-led bento grid**. The whole portfolio is a single non-scrolling viewport of tiles; every
+A **sans-serif bento grid**. The whole portfolio is a single non-scrolling viewport of tiles; every
 tile flips in 3D into a modal. The personality comes from three places:
 
-1. **Apple Garamond everywhere** — a display serif used at body sizes too. Unusual for a dev
-   portfolio and the single strongest identity signal.
+1. **Plus Jakarta Sans everywhere** — one friendly geometric sans, from the name down to the tags
+   and the lettering in the 3D scenes.
 2. **One warm accent** (burnt orange) against a near-neutral grey-blue palette. Accent is used
    sparingly: labels, company names, bullets, active states.
-3. **Weight-as-hierarchy, not size-as-hierarchy** — titles are set at 300 (Light) at large sizes,
-   labels at 700 (Bold) at small sizes. Large + light vs small + bold is the recurring pairing.
+3. **Weight-as-hierarchy, not size-as-hierarchy** — titles are set at 400 at large sizes,
+   labels at 600 at small sizes. Large + regular vs small + bold is the recurring pairing.
 
 Layout tone: dense (6px grid gap), low-contrast surfaces, generous radii, no borders — separation
 is achieved with surface elevation (`--surface` on `--bg`, plus `--shadow-card`), not lines.
@@ -87,50 +87,36 @@ the same bar — it never carries text on its own.
 
 ### 3.1 Family
 
-One family, three real weights, italics included:
+One family, **Plus Jakarta Sans** (SIL Open Font License), as one variable `.woff2` (~27KB, Latin)
+that covers every weight. It is declared in `src/fonts.css`, which the live page and the briefcase
+both import, along with every token below.
 
-```css
-@font-face { font-family: 'Apple Garamond'; src: url('...Light.woff2') format('woff2');
-             font-weight: 300; font-style: normal; font-display: swap; }
-@font-face { font-family: 'Apple Garamond'; src: url('...LightItalic.woff2') format('woff2');
-             font-weight: 300; font-style: italic; font-display: swap; }
-@font-face { font-family: 'Apple Garamond'; src: url('....woff2') format('woff2');
-             font-weight: 400; font-style: normal; font-display: swap; }
-@font-face { font-family: 'Apple Garamond'; src: url('...Italic.woff2') format('woff2');
-             font-weight: 400; font-style: italic; font-display: swap; }
-@font-face { font-family: 'Apple Garamond'; src: url('...Bold.woff2') format('woff2');
-             font-weight: 700; font-style: normal; font-display: swap; }
-@font-face { font-family: 'Apple Garamond'; src: url('...BoldItalic.woff2') format('woff2');
-             font-weight: 700; font-style: italic; font-display: swap; }
-```
+Two weights: `--weight-regular` (400) and `--weight-bold` (600). There is no italic face.
 
-`font-weight: 300 / 400 / 700` selects the real face — no more synthetic faux-bold. All six faces
-ship as `.woff2` (~22KB each, down from ~46KB `.ttf`) with `font-display: swap` so text is never
-invisible during font load.
+The family's space is narrow, so `word-spacing: 0.07em` applies everywhere. Lettering in the 3D
+scenes is drawn on canvases with the same family and spacing, by `setType()` in
+`src/briefcase/letters.ts`.
 
 ### 3.2 Scale
 
-A pure ascending scale; semantic aliases point into it for the three display sizes.
+Five steps, and no literal font sizes anywhere else.
 
 | Token | Value | px @16 | Used by |
 | --- | --- | --- | --- |
-| `--text-xs` | `0.95rem` | 15.2 | Body copy, tags, bullets, takeaways |
-| `--text-sm` | `1rem` | 16 | `.modal-close-cta` only |
-| `--text-md` | `1.15rem` | 18.4 | Labels, dates, sub-roles, sidebar titles |
-| `--text-lg` | `1.4rem` | 22.4 | Row titles, role names, company names |
-| `--text-xl` (`--font-card-title`) | `1.9rem` | 30.4 | Grid card title |
-| `--text-2xl` (`--font-modal-title`) | `2.4rem` | 38.4 | Modal title, project detail header |
-| `--text-3xl` (`--font-hero-title`) | `clamp(2.25rem, 9vw, 3.75rem)` | 36–60 | Hero name, fluid |
+| `--text-sm` | `0.875rem` | 14 | Labels, dates, tags, badges, notes |
+| `--text-md` | `1rem` | 16 | Reading text, buttons, sub-roles, sidebar titles |
+| `--text-lg` | `1.25rem` | 20 | Row titles, role and company names, headings within a page |
+| `--text-xl` | `1.75rem` | 28 | Card, modal and page titles |
+| `--text-display` | `clamp(2.25rem, 1.5rem + 2.5vw, 3.75rem)` | 36–60 | The name, fluid |
 
-The scale is a numeric ladder (`xs → 3xl`) rather than mixing t-shirt and semantic names, and it
-ascends in the order the names suggest. Ratios stay irregular (~1.2 with the hero deliberately
-oversized) — see the resolution log (F9) for why that's kept rather than "fixed".
+An open folder in the briefcase is drawn smaller than it is laid out, so `.folder` sets
+`--type-zoom: 1.3`, which multiplies the first four steps to look the same size there.
 
 ### 3.3 Line height
 
 | Token | Value | Used by |
 | --- | --- | --- |
-| `--leading-tight` | `0.97` | `.card-title` |
+| `--leading-tight` | `1.15` | `.card-title`, `.modal-title` |
 | `--leading-snug` | `1.3` | `.timeline-title-row`, `.cert-title-row` |
 | `--leading-normal` | `1.45` | `body` |
 | `--leading-relaxed` | `1.5` | `.interactive-bullet-item` |
@@ -289,10 +275,10 @@ min-height 125px · no border
 flex column, align-items flex-start, justify-content flex-end, gap var(--space-5)
 hover → background var(--accent-dim)
 content, bottom-aligned:
-  .card-label  --text-md   weight 700   --text-muted
-  .card-title  --font-card-title  weight 300  --text-primary  line-height --leading-tight
+  .card-label  --text-sm   weight 600   --text-muted
+  .card-title  --text-xl  weight 400  --text-primary  line-height --leading-tight
   .card-preview-icon  absolute top/right var(--space-8), --accent, --text-lg
-hero variant: min-height 260px, title --font-hero-title (fluid), no label
+hero variant: min-height 260px, title --text-display (fluid), no label
 ```
 
 ### 9.2 Recessed-row primitive (`.panel`)
@@ -312,7 +298,7 @@ differences stay on the individual classes: `.cert-row`'s `grid-template-columns
 ### 9.3 Tag / pill
 
 ```
-.tag           radius --radius-pill · padding 5px var(--space-5) · --text-xs
+.tag           radius --radius-pill · padding 5px var(--space-5) · --text-sm
                color --text-secondary · background --surface
 .tag.is-primary  color --accent-text · background --accent-dim
 ```
@@ -352,7 +338,7 @@ pattern — reused verbatim in `.cert-title-row` and `.sub-timeline-role-row`.
 | `.modal-close-cta` | `--surface-subtle` | `--text-secondary` |
 | `.project-list-hamburger` | `--text-primary` | `--bg` |
 
-All `radius --radius-xl`, weight 700, `--text-xs`, `padding var(--space-6) var(--space-12)`
+All `radius --radius-xl`, weight 600, `--text-sm`, `padding var(--space-6) var(--space-12)`
 (close CTA: `var(--space-4) var(--space-7)`). Primary-button hover lightens to `--accent-dim` and
 flips text back to `--text-primary` — the same wash strength the card hover uses (see F21 in the
 resolution log for why these were unified).
@@ -383,6 +369,9 @@ Card→icon mapping lives in `cardPreviewIcons` in `src/components/CardInner.tsx
 ---
 
 ## 11. Flagged issues (resolution log)
+
+> F5–F11 describe the Apple Garamond type system, which Plus Jakarta Sans and the five-step scale in
+> §3 have since replaced.
 
 Every flag from the original audit, and what happened to it. Kept as a record — not deleted —
 so the reasoning behind each decision survives past the fix itself.
@@ -448,13 +437,13 @@ For Claude Design / any generator. Single theme (light only).
     "textPrimary": "#0d0e12", "textSecondary": "#4a4f63", "textMuted": "#64697f"
   },
   "font": {
-    "family": "Apple Garamond",
-    "weights": { "light": 300, "regular": 400, "bold": 700 },
+    "family": "Plus Jakarta Sans",
+    "weights": { "regular": 400, "bold": 600 },
     "size": {
-      "xs": "0.95rem", "sm": "1rem", "md": "1.15rem", "lg": "1.4rem",
-      "xl": "1.9rem", "2xl": "2.4rem", "3xl": "clamp(2.25rem, 9vw, 3.75rem)"
+      "sm": "0.875rem", "md": "1rem", "lg": "1.25rem", "xl": "1.75rem",
+      "display": "clamp(2.25rem, 1.5rem + 2.5vw, 3.75rem)"
     },
-    "leading": { "tight": 0.97, "snug": 1.3, "normal": 1.45, "relaxed": 1.5 }
+    "leading": { "tight": 1.15, "snug": 1.3, "normal": 1.45, "relaxed": 1.5 }
   },
   "space": { "1": "2px", "2": "4px", "3": "6px", "4": "8px", "5": "10px", "6": "12px",
              "7": "14px", "8": "16px", "9": "18px", "10": "20px", "12": "24px", "14": "30px" },
@@ -483,8 +472,8 @@ For Claude Design / any generator. Single theme (light only).
 
 Rules to follow when generating new surfaces so they read as part of this portfolio:
 
-1. **Serif everything.** Never introduce a sans-serif. Large text → weight 300, small labels →
-   weight 700, body → weight 400 — all `'Apple Garamond'`.
+1. **One family, five sizes, two weights.** Large text and body → 400, small labels → 600, all
+   Plus Jakarta Sans. Use the `--text-*` steps; never a literal `font-size`.
 2. **No borders for separation.** Use `--surface` on `--bg`, or `--surface-subtle` inside
    `--surface` (reach for `.panel`). Reserve `--border` for hairlines, rails, and inactive dots.
 3. **Accent is a spice.** Labels, one word in a title row, bullets, dots, active fills. Never a

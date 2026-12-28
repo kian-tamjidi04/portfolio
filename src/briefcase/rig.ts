@@ -2,7 +2,8 @@ import { BoxGeometry, Color, Float32BufferAttribute, Group, Mesh, MeshBasicMater
 import type { Material, Object3D } from 'three';
 import { embossTag } from './emboss';
 import { coarsenGrain } from './leather';
-import { printMonogram } from './monogram';
+import { LETTERING, reletter } from './letters';
+import { printCard } from './monogram';
 import type { Section } from './pages';
 import { Swatches } from './swatches';
 
@@ -34,7 +35,6 @@ export interface Part {
 }
 
 const PAPER = 'card_fbf5e6';
-const LETTERING = 'card_3b2115';
 /** What stands in for writing and photos, where the real ones go. */
 const PLACEHOLDER = /_page(_|$)|^skills_[a-z]+_text|about_(photo|text)/;
 
@@ -60,9 +60,10 @@ export function rig(model: Object3D) {
     if (o.material.name !== PAPER && (PLACEHOLDER.test(o.name) || PLACEHOLDER.test(o.parent!.name))) o.visible = false;
   });
   for (const section of FOLDERS) raiseTab(scene.getObjectByName(section)!);
+  reletter(scene);
   const pockets = splitPockets(scene.getObjectByName('small_pockets')!);
   coarsenGrain(scene);
-  printMonogram(scene.getObjectByName('business_card')!);
+  printCard(scene.getObjectByName('business_card')!);
 
   // Everything on the handle's hinge, to swing it with, beside the model's own pose
   const grip = new Group();
