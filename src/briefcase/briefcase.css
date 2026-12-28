@@ -6,6 +6,7 @@
   --haze: #ece5d8;
   --leather: #6e3a1c;
   --stitching: #d3a266;
+  --gold: #b8860b;
   --paper: #fbf5e6;
   --paper-edge: #efe3c8;
   --paper-edge-2: #e3d3b0;
@@ -107,6 +108,7 @@ body:has(.briefcase-dark) {
 }
 
 .briefcase-key-button,
+.briefcase-main-button,
 .briefcase-buttons {
   position: absolute;
   bottom: 1.5rem;
@@ -114,7 +116,7 @@ body:has(.briefcase-dark) {
 }
 
 .briefcase-key-button,
-.briefcase-buttons button {
+.briefcase-button {
   min-height: 2.75rem;
   padding: 0 1.1rem;
   border: 1px solid var(--label-ink);
@@ -132,11 +134,11 @@ body:has(.briefcase-dark) {
   gap: 0.6rem;
 }
 
-.briefcase-buttons button:hover {
+.briefcase-button:hover {
   background: #fff;
 }
 
-.briefcase-buttons kbd {
+.briefcase-button kbd {
   margin-left: 0.4rem;
   padding: 0.05rem 0.4rem;
   border: 1px solid var(--rule);
@@ -145,10 +147,46 @@ body:has(.briefcase-dark) {
   font-size: var(--text-sm);
 }
 
-/* The case itself is what a pointer uses. This appears for the keyboard. */
-.briefcase-key-button {
+/* The next step: opening the case, or putting back what is out */
+.briefcase-main-button {
   left: 50%;
+  min-height: 3.25rem;
+  padding: 0 1.6rem;
   transform: translateX(-50%);
+  box-shadow: 0 4px 14px rgba(60, 34, 14, 0.35);
+  font-size: var(--text-md);
+  white-space: nowrap;
+}
+
+.briefcase-main-button.is-open-button {
+  position: fixed;
+  background: var(--leather);
+  color: var(--label);
+}
+
+.briefcase-main-button.is-open-button:hover {
+  background: var(--label-ink);
+}
+
+.is-return-button,
+.is-reset-button {
+  animation: skills-in 0.3s ease;
+}
+
+.is-open-button kbd {
+  border-color: var(--stitching);
+}
+
+/* No keys to press on a touch screen */
+@media (hover: none) {
+  .briefcase-button kbd {
+    display: none;
+  }
+}
+
+/* The scene itself is what a pointer uses. These appear for the keyboard, clear of the main button. */
+.briefcase-key-button {
+  left: 2rem;
 }
 
 .briefcase-key-button:not(:focus-visible) {
@@ -157,7 +195,7 @@ body:has(.briefcase-dark) {
 }
 
 .briefcase-key-button:focus-visible,
-.briefcase-buttons button:focus-visible,
+.briefcase-button:focus-visible,
 .side-menu button:focus-visible {
   outline: 3px solid var(--ink);
   outline-offset: 2px;
@@ -633,6 +671,8 @@ body:has(.briefcase-dark) {
   .side-menu,
   .side-menu button,
   .skills-intro,
+  .is-return-button,
+  .is-reset-button,
   .folder * {
     animation: none !important;
     transition: none !important;

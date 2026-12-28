@@ -27,6 +27,9 @@ export function BriefcasePage() {
   // What was last put back, whose place in the menu takes the focus again
   const [last, setLast] = useState<Slot | null>(null);
   const [hovered, setHovered] = useState<Slot | null>(null);
+  const [peeking, setPeeking] = useState(false);
+  const [moved, setMoved] = useState(false);
+  const caseButton = useRef<HTMLButtonElement>(null);
   const [swatch, setSwatch] = useState(0);
   const [hoveredSwatch, setHoveredSwatch] = useState<number | null>(null);
   const [resets, setResets] = useState(0);
@@ -44,6 +47,7 @@ export function BriefcasePage() {
     setState(to);
     setMove({ clip, undoes });
     setHovered(null);
+    setPeeking(false);
   }, []);
   const begin = useCallback(
     (step: Step) => {
@@ -85,23 +89,18 @@ export function BriefcasePage() {
     if (state !== slot) setQueue([slot]);
   };
 
-  /** Shuts the case, putting back what is out first, or opens it. */
-  const openOrShut = () => {
-    if (move) return;
-    pick('case');
-    if (state !== 'shut' && state !== 'open') setQueue([caseOpen ? 'shut' : 'open']);
-  };
-
   const out = state === 'shut' || state === 'open' || state === 'card' ? null : state;
+  // With something out, the only way on is to put it back
+  const atCase = state === 'shut' || state === 'open';
   const reading = out ?? (last && last !== 'card' && move?.clip === `${last}_return` ? last : null);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && (out || state === 'card')) pick('case');
-      if (e.metaKey || e.ctrlKey || e.altKey || e.repeat || move) return;
+      if (e.key === 'Escape' && !atCase) pick('case');
+      if (!atCase || e.metaKey || e.ctrlKey || e.altKey || e.repeat || move) return;
       const key = e.key.toLowerCase();
       if (key === 'r') setResets((n) => n + 1);
-      if (key === (caseOpen ? 'c' : 'o')) openOrShut();
+      if (key === (caseOpen ? 'c' : 'o')) pick('case');
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -123,7 +122,7 @@ export function BriefcasePage() {
           shadows="percentage"
           dpr={[1, 2]}
           camera={{ fov: 27, near: 0.05, far: 20 }}
-          onPointerMissed={() => (out || state === 'card') && pick('case')}
+          onPointerMissed={() => !atCase && pick('case')}
           gl={{ toneMapping: NeutralToneMapping }}
         >
           <Reflections />
@@ -135,11 +134,14 @@ export function BriefcasePage() {
               reducedMotion={reducedMotion}
               reading={reading}
               hovered={hovered}
+              peeking={peeking}
               swatch={swatch}
               hoveredSwatch={hoveredSwatch}
               resets={resets}
               onMood={setMood}
               onHover={setHovered}
+              onPeek={setPeeking}
+              onMoved={setMoved}
               onHoverSwatch={setHoveredSwatch}
               onSwatch={setSwatch}
               onPick={pick}
@@ -169,18 +171,14 @@ export function BriefcasePage() {
           {state === 'skills' && !move && (
             <SkillsPanel at={swatch} onChoose={setSwatch} onHover={setHoveredSwatch} />
           )}
-          {state !== 'shut' && state !== 'open' && (
+          {!atCase && !move && (
             <button
               type="button"
-              className="briefcase-key-button"
-              aria-disabled={move !== null}
+              className="briefcase-button briefcase-main-button is-return-button"
+              aria-keyshortcuts="Escape"
               onClick={() => pick('case')}
             >
-              {out === 'about'
-                ? `Close the ${folders.about.tab} tag`
-                : out
-                  ? `Put ${folders[out].tab} back`
-                  : 'Put the card back'}
+              {caseOpen ? 'Return to briefcase' : 'Close tag'} <kbd>Esc</kbd>
             </button>
           )}
           <SideMenu
@@ -192,24 +190,41 @@ export function BriefcasePage() {
             onHover={setHovered}
             onVisit={visit}
           />
-          <div className="briefcase-buttons">
-            <button
-              type="button"
-              aria-keyshortcuts={caseOpen ? 'C' : 'O'}
-              aria-disabled={move !== null}
-              onClick={openOrShut}
-            >
-              {caseOpen ? 'Close' : 'Open'} briefcase <kbd>{caseOpen ? 'C' : 'O'}</kbd>
-            </button>
-            <button
-              type="button"
-              aria-keyshortcuts="R"
-              aria-disabled={move !== null}
-              onClick={() => !move && setResets((n) => n + 1)}
-            >
-              Reset view <kbd>R</kbd>
-            </button>
-          </div>
+          {/* Not between putting one thing back and taking out the next */}
+          {atCase && queue.length === 0 && (
+            <div className="briefcase-buttons">
+              {moved && (
+                <button
+                  type="button"
+                  className="briefcase-button is-reset-button"
+                  aria-keyshortcuts="R"
+                  aria-disabled={move !== null}
+                  onClick={() => {
+                    if (move) return;
+                    setResets((n) => n + 1);
+                    // This button is about to go, and would take the keyboard's place with it
+                    caseButton.current?.focus({ preventScroll: true });
+                  }}
+                >
+                  Reset view <kbd>R</kbd>
+                </button>
+              )}
+              <button
+                ref={caseButton}
+                type="button"
+                className={`briefcase-button${caseOpen ? '' : ' briefcase-main-button is-open-button'}`}
+                aria-keyshortcuts={caseOpen ? 'C' : 'O'}
+                aria-disabled={move !== null}
+                onClick={() => pick('case')}
+                onPointerEnter={() => setPeeking(true)}
+                onPointerLeave={() => setPeeking(false)}
+                onFocus={(e) => e.currentTarget.matches(':focus-visible') && setPeeking(true)}
+                onBlur={() => setPeeking(false)}
+              >
+                {caseOpen ? 'Close' : 'Open'} briefcase <kbd>{caseOpen ? 'C' : 'O'}</kbd>
+              </button>
+            </div>
+          )}
         </>
       )}
     </div>

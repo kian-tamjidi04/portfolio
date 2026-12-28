@@ -46,14 +46,15 @@ const SHOTS = {
 };
 /** Room to leave around an open folder, in metres. */
 const SPREAD = { width: 0.67, height: 0.31 };
-const TAG_SPREAD = { width: 0.2, height: 0.17 };
+const TAG_SPREAD = { width: 0.2, height: 0.18 };
 /** How far towards the case from the middle of the tag's cards to look, to take in its strap and the handle. In metres. */
 const TAG_STRAP = 0.02;
 /** How far from straight down the tag is seen, in radians. At exactly 0, the camera wouldn't know which way is up. */
 const OVERHEAD = 0.001;
 /** How much sooner the tag opens than in the model, where it first comes off the handle. In seconds. */
 const SOONER = 0.45;
-const FAN_SPREAD = { width: 0.3, height: 0.25 };
+/** Leaves room under the swatches for the button that puts them back. */
+const FAN_SPREAD = { width: 0.3, height: 0.285 };
 /** The middle of the hanging and standing swatches, from their rivet. In metres. */
 const FAN_MIDDLE = new Vector3(0.012, 0, 0.002);
 /**
@@ -69,6 +70,10 @@ const LIFT = { folder: 0.0035, card: 0.016, skills: 0.009 };
 const HOLD_UP = { handle: MathUtils.degToRad(62), tag: MathUtils.degToRad(40), larger: 0.15 };
 /** Where the tag is tied on, in metres from its middle. */
 const TIE = new Vector3(0, -0.0224, -0.0502);
+/** How far the shut case's clasps and lid come up, to show that it opens, in radians. */
+const PEEK = { clasps: MathUtils.degToRad(40), lid: MathUtils.degToRad(5) };
+/** When the case does that by itself: after each wait, for a moment, a few times at most. In seconds. */
+const HINT = { wait: 5, lasts: 0.8, times: 3 };
 /** The spring that the tag comes up on, which carries it a touch too far, and how much it bounces on the table. */
 const SPRING = { stiffness: 110, damping: 14, bounce: 0.2, step: 1 / 240 };
 /** How far the card leans away from a pointer at its edge, in radians. */
@@ -97,6 +102,9 @@ const BOUNDS = {
  */
 const TURN = { shut: MathUtils.degToRad(100), open: MathUtils.degToRad(80) };
 
+/** How far the camera and what it looks at go, together, before the view counts as moved. In metres. */
+const MOVED = 0.01;
+
 interface BriefcaseProps {
   state: State;
   /** The move being played, or null at rest. */
@@ -106,6 +114,8 @@ interface BriefcaseProps {
   reading: Section | null;
   /** What the pointer is on, here or in the menu. */
   hovered: Slot | null;
+  /** Whether the pointer is on the shut case, or the pointer or the keyboard on the button that opens it. */
+  peeking: boolean;
   /** The swatch at the top of the fan, and the one that the pointer or the keyboard is on. */
   swatch: number;
   hoveredSwatch: number | null;
@@ -113,6 +123,9 @@ interface BriefcaseProps {
   resets: number;
   onMood: (mood: Mood) => void;
   onHover: (slot: Slot | null) => void;
+  onPeek: (peeking: boolean) => void;
+  /** Whether the visitor has moved the view from where it started. */
+  onMoved: (moved: boolean) => void;
   onHoverSwatch: (swatch: number | null) => void;
   onSwatch: (swatch: number) => void;
   onPick: (pick: Pick) => void;
@@ -125,11 +138,14 @@ export function Briefcase({
   reducedMotion,
   reading,
   hovered,
+  peeking,
   swatch,
   hoveredSwatch,
   resets,
   onMood,
   onHover,
+  onPeek,
+  onMoved,
   onHoverSwatch,
   onSwatch,
   onPick,
@@ -137,7 +153,7 @@ export function Briefcase({
 }: BriefcaseProps) {
   const gltf = useGLTF(MODEL);
   use(fontReady);
-  const { scene, parts, grip, swatches } = useMemo(() => rig(gltf.scene), [gltf]);
+  const { scene, parts, grip, lid, clasps, swatches } = useMemo(() => rig(gltf.scene), [gltf]);
   const clips = useMemo(() => gltf.animations.map(adapt), [gltf]);
   const { actions, mixer } = useAnimations(clips, scene);
 
@@ -172,6 +188,25 @@ export function Briefcase({
       page.removeEventListener('pointerleave', track);
     };
   }, [state, invalidate]);
+
+  // How far the lid is up, from 0 to 1, and how much longer it stays there by itself
+  const peek = useRef(0);
+  const hintLeft = useRef(0);
+  const hints = useRef(0);
+  useEffect(() => {
+    if (state === 'open') hints.current = HINT.times; // the visitor knows by now
+    if (state !== 'shut' || move || hovered || peeking || reducedMotion) return;
+    const timer = setInterval(() => {
+      if (hints.current >= HINT.times) return clearInterval(timer);
+      hints.current += 1;
+      hintLeft.current = HINT.lasts;
+      invalidate();
+    }, HINT.wait * 1000);
+    return () => {
+      clearInterval(timer);
+      hintLeft.current = 0;
+    };
+  }, [state, move, hovered, peeking, reducedMotion, invalidate]);
 
   const hush = useRef(0);
   // Where on the card it leans towards, from -1 to 1 each way
@@ -209,6 +244,15 @@ export function Briefcase({
       }
       return at;
     };
+
+    const hinting = hintLeft.current > 0;
+    if (hinting) {
+      hintLeft.current -= delta;
+      settling = true;
+    }
+    peek.current = ease(peek.current, state === 'shut' && !move && (peeking || hinting) ? 1 : 0, 7);
+    lid.quaternion.setFromAxisAngle(SIDEWAYS, -peek.current * PEEK.lid);
+    for (const clasp of clasps) clasp.quaternion.setFromAxisAngle(SIDEWAYS, -peek.current * PEEK.clasps);
 
     hush.current = ease(hush.current, up ? 1 : 0);
     let dark = 0;
@@ -273,6 +317,12 @@ export function Briefcase({
     if (settling) invalidate();
   });
 
+  /** What the pointer is on. Shut, all but the tag is the case, even what shows inside as the lid comes up. */
+  const under = (object: Object3D) => {
+    const part = partOf(object);
+    return state === 'shut' && part !== 'about' ? 'case' : part;
+  };
+
   const turn = state === 'shut' ? TURN.shut : TURN.open;
   const aspect = useThree(({ size }) => size.width / size.height);
   // Holds what the camera looks at, which dragging then turns around
@@ -287,6 +337,8 @@ export function Briefcase({
   // The view last settled on. Once there, the camera is left for the visitor to move.
   const settled = useRef('');
   const resetsDone = useRef(0);
+  // Where the camera was then, and what it looked at
+  const home = useRef({ position: new Vector3(), target: new Vector3() });
   useFrame(({ camera, size, invalidate }, sinceLast) => {
     const delta = Math.min(sinceLast, 0.05);
     const view = `${state} ${size.width}x${size.height}`;
@@ -299,9 +351,12 @@ export function Briefcase({
       BOUNDS.box.clampPoint(target, aim);
       camera.position.add(offset.subVectors(aim, target));
       target.copy(aim);
+      const { position, target: middle } = home.current;
+      onMoved(camera.position.distanceTo(position) + target.distanceTo(middle) > MOVED);
       return;
     }
     settled.current = move ? '' : view;
+    onMoved(false);
     if (state === 'shut' || state === 'open' || state === 'card') {
       const shot = SHOTS[state];
       aim.fromArray(shot.target);
@@ -346,6 +401,10 @@ export function Briefcase({
     from.radius = MathUtils.lerp(from.radius, to.radius, amount);
     camera.position.setFromSpherical(from).add(target);
     camera.lookAt(target);
+    if (amount === 1) {
+      home.current.position.copy(camera.position);
+      home.current.target.copy(target);
+    }
     if (move || amount === 1) resetsDone.current = resets;
     else invalidate();
   });
@@ -360,21 +419,23 @@ export function Briefcase({
           if (state === 'card' && isCard(e.object)) return; // it only answers to hovering
           const strip = state === 'skills' && !move ? swatchOf(e.object) : null;
           if (strip !== null && strip >= 0) return onSwatch(strip);
-          const pick = reading ? 'case' : partOf(e.object);
+          const pick = reading ? 'case' : under(e.object);
           if (pick) onPick(pick);
         }}
         onPointerMove={(e: ThreeEvent<PointerEvent>) => {
           e.stopPropagation();
           const idle = e.buttons || (state === 'card' && isCard(e.object)); // not while dragging
-          const pick = idle ? null : partOf(e.object);
+          const pick = idle ? null : under(e.object);
           const strip = state === 'skills' && !move && !idle ? swatchOf(e.object) : null;
           onHoverSwatch(strip === -1 ? null : strip);
           document.body.style.cursor = pick && (strip === null || strip !== swatch) ? 'pointer' : '';
           onHover(pick === 'case' ? null : pick);
+          onPeek(state === 'shut' && !move && pick === 'case' && e.pointerType !== 'touch');
         }}
         onPointerOut={() => {
           document.body.style.cursor = '';
           onHover(null);
+          onPeek(false);
           onHoverSwatch(null);
         }}
       />

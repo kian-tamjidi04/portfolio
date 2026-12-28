@@ -65,11 +65,17 @@ export function rig(model: Object3D) {
   coarsenGrain(scene);
   printCard(scene.getObjectByName('business_card')!);
 
-  // Everything on the handle's hinge, to swing it with, beside the model's own pose
-  const grip = new Group();
-  const hinge = scene.getObjectByName('handle_pivot')!;
-  grip.add(...hinge.children);
-  hinge.add(grip);
+  /** Puts everything on a hinge in a group, to swing it with, beside the model's own pose. */
+  const swinging = (name: string) => {
+    const group = new Group();
+    const hinge = scene.getObjectByName(name)!;
+    group.add(...hinge.children);
+    hinge.add(group);
+    return group;
+  };
+  const grip = swinging('handle_pivot');
+  const clasps = [swinging('clasp_left_pivot'), swinging('clasp_right_pivot')];
+  const lid = swinging('lid');
 
   const tag = scene.getObjectByName('about_tag')!;
   const reach = new Mesh(new BoxGeometry(...TAG_REACH), new MeshBasicMaterial());
@@ -104,7 +110,7 @@ export function rig(model: Object3D) {
   ) as Record<Slot, Part>;
   const embossed = embossTag(scene.getObjectByName('tag_flap')!);
   parts.about.materials.push({ material: embossed, color: embossed.color.clone() });
-  return { scene, parts, grip, swatches: new Swatches(scene) };
+  return { scene, parts, grip, lid, clasps, swatches: new Swatches(scene) };
 }
 
 /** Makes a folder's tab and label taller. The lettering keeps its shape, in the middle of the label. */

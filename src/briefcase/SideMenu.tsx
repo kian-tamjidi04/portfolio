@@ -15,6 +15,10 @@ interface SideMenuProps {
   onVisit: (slot: Slot) => void;
 }
 
+/** The card's gold stands out from the rest, as it is how to get in touch. */
+const coverOf = (slot: Slot) =>
+  slot === 'card' ? 'var(--gold)' : slot === 'about' ? 'var(--leather)' : folders[slot].cover;
+
 /** Shortcuts down the right of the screen, shaped like folder tabs, in the colours of what they bring out. */
 export function SideMenu({ slots, shown, opening, focus, busy, onHover, onVisit }: SideMenuProps) {
   const menu = useRef<HTMLElement>(null);
@@ -35,7 +39,7 @@ export function SideMenu({ slots, shown, opening, focus, busy, onHover, onVisit 
           type="button"
           data-slot={slot}
           aria-disabled={busy}
-          style={{ '--cover': slot === 'card' || slot === 'about' ? 'var(--leather)' : folders[slot].cover } as CSSProperties}
+          style={{ '--cover': coverOf(slot) } as CSSProperties}
           onClick={() => onVisit(slot)}
           onPointerEnter={() => onHover(slot)}
           onPointerLeave={() => onHover(null)}
