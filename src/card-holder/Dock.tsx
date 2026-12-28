@@ -7,15 +7,18 @@ const SLOP = 7;
 /** Pixels sideways that change the item, and up or down that open or close the menu. */
 const CHANGE = 60;
 const OPEN = 50;
-/** Pixels over which one dot gives way to the next, and one group of skills to another. */
+/** Pixels over which one dot gives way to the next, and one name or group of skills to another. */
 const HANDOVER = 170;
 /** How far the page moves for each pixel of the finger. */
 const PAGE = 1.6;
 /** How much still gives past the first and last names, and past the top of the menu. */
 const RESIST = { names: 0.25, menu: 0.15 };
-/** Milliseconds to change item, to spring back, and for the menu. */
-const TIME = { turn: 340, spring: 300, menu: 320 };
+/** Milliseconds to change item or spring back, which is --turn in the stylesheet, and for the menu. */
+const TIME = { turn: 600, menu: 320 };
+/** For the menu. */
 const EASE = 'cubic-bezier(.2, .8, .2, 1)';
+/** To change item. A tap goes slow, fast, slow, and a swipe carries on from a finger that has it moving. */
+const TURN = { tap: 'cubic-bezier(.6, 0, .2, 1)', swipe: 'cubic-bezier(.25, .5, .2, 1)' };
 
 export interface DockHandle {
   /** Goes to an item, closing the menu if it is open. */
@@ -51,11 +54,12 @@ const pagesIn = (scroller: HTMLElement) => [...scroller.querySelectorAll<HTMLEle
 /** Leaves the pages to the stylesheet, which shows only the current one. */
 function rest(scroller: HTMLElement) {
   for (const { style } of pagesIn(scroller)) {
-    style.display = style.top = style.transition = style.transform = '';
+    style.display = style.top = style.transition = style.transform = style.opacity = '';
+    style.removeProperty('--near');
   }
 }
 
-/** Moves a page sideways, with its neighbour alongside. */
+/** Moves a page sideways, with its neighbour alongside. Each fades by how far it is from the middle. */
 function follow(scroller: HTMLElement, at: number, to: number, x: number, time = 0) {
   const width = scroller.offsetWidth;
   pagesIn(scroller).forEach(({ style }, i) => {
@@ -63,8 +67,11 @@ function follow(scroller: HTMLElement, at: number, to: number, x: number, time =
       style.display = '';
       return;
     }
-    style.transition = time ? `transform ${time}ms ${EASE}` : 'none';
-    style.transform = `translateX(${x + Math.sign(i - at) * width}px)`;
+    const from = x + Math.sign(i - at) * width;
+    style.transition = time ? `transform ${time}ms var(--turn-ease), --near ${time}ms var(--turn-ease)` : 'none';
+    style.transform = `translateX(${from}px)`;
+    style.setProperty('--near', String(1 - Math.min(1, Math.abs(from) / width)));
+    style.opacity = 'var(--handover)';
     if (i === at || style.display) return;
     style.display = 'flex';
     // Its top, however far down the current page is
@@ -74,7 +81,7 @@ function follow(scroller: HTMLElement, at: number, to: number, x: number, time =
 
 /** Moves the row of names. A name is as wide as in the stylesheet. */
 function line(strip: HTMLElement, at: number, x = 0, time = 0) {
-  strip.style.transition = time ? `transform ${time}ms ${EASE}` : 'none';
+  strip.style.transition = time ? `transform ${time}ms var(--turn-ease)` : 'none';
   strip.style.transform = `translateX(calc(${-at} * 15rem + ${x}px))`;
 }
 
@@ -86,16 +93,23 @@ function near(elements: Iterable<Element>, at: number, to = at, share = 0) {
   });
 }
 
+/** Draws the dots, and has each arrow fade as the end that it leads to comes near. */
+function mark(dots: HTMLElement, at: number, to = at, share = 0) {
+  near(dots.children, at, to, share);
+  const [first, last] = [dots.firstElementChild, dots.lastElementChild] as HTMLElement[];
+  const { style } = dots.parentElement!;
+  style.setProperty('--at-first', first.style.getPropertyValue('--near'));
+  style.setProperty('--at-last', last.style.getPropertyValue('--near'));
+}
+
 /** Puts everything in its place for an item, which starts at its top. */
 function arrive(scroller: HTMLElement, strip: HTMLElement, dots: HTMLElement, at: number) {
   rest(scroller);
   scroller.scrollTop = 0;
   strip.style.transform = `translateX(calc(${-at} * 15rem + 0px))`;
-  near(dots.children, at);
+  mark(dots, at);
+  near(strip.children, at);
   near(scroller.querySelectorAll('[data-group]'), at);
-  [...strip.children].forEach((element, i) => {
-    (element as HTMLElement).style.opacity = i === at ? '1' : '0';
-  });
 }
 
 /** The sheet of metal at the bottom of a page: slide it across to change item, and up for the menu, which its grip puts away. */
@@ -116,16 +130,17 @@ export function Dock({ ref, label, items, at, open, scroller, onTurn, onOpen, on
   /** Finishes a change of item that is still moving. */
   const land = useRef<(() => void) | null>(null);
 
-  /** Draws the dots, the names and the skills part of the way between two items, or at rest. */
-  const draw = (to = at, share = 0, sliding = false, seen = at) => {
+  /** Draws the dots, the arrows, the names and the skills part of the way between two items, or at rest. */
+  const draw = (to = at, share = 0, sliding = false) => {
     nav.current!.parentElement!.toggleAttribute('data-sliding', sliding);
-    near(dots.current!.children, at, to, share);
+    mark(dots.current!, at, to, share);
+    near(strip.current!.children, at, to, share);
     near(scroller.current!.querySelectorAll('[data-group]'), at, to, share);
-    [...strip.current!.children].forEach((element, i) => {
-      const beside = sliding && (i === at || i === to);
-      (element as HTMLElement).style.opacity = i === seen ? '1' : beside ? '0.55' : '0';
-    });
   };
+
+  /** Whatever moves next sets off as if from a finger, or from a tap. */
+  const pace = (swiped: boolean) =>
+    nav.current!.parentElement!.style.setProperty('--turn-ease', swiped ? TURN.swipe : TURN.tap);
 
   // Once an item has arrived, as a layout effect so that it never shows out of place
   useLayoutEffect(() => {
@@ -157,12 +172,13 @@ export function Dock({ ref, label, items, at, open, scroller, onTurn, onOpen, on
     onOpen(up);
   };
 
-  const turn = (to: number) => {
+  const turn = (to: number, swiped = false) => {
+    pace(swiped);
     const pages = pagesIn(scroller.current!);
     clearTimeout(timer.current);
     line(strip.current!, to, 0, TIME.turn);
     if (!pages.length || calm()) {
-      draw(to, 1, false, to);
+      draw(to, 1);
       onTurn(to);
       return;
     }
@@ -170,7 +186,7 @@ export function Dock({ ref, label, items, at, open, scroller, onTurn, onOpen, on
     if (!pages[to].style.display) follow(scroller.current!, at, to, 0);
     void pages[to].offsetWidth;
     follow(scroller.current!, at, to, Math.sign(at - to) * scroller.current!.offsetWidth, TIME.turn);
-    draw(to, 1, false, to);
+    draw(to, 1);
     land.current = () => {
       clearTimeout(timer.current);
       land.current = null;
@@ -240,7 +256,7 @@ export function Dock({ ref, label, items, at, open, scroller, onTurn, onOpen, on
     if (items[to]) {
       line(strip.current!, at, clamp(x, width));
       follow(scroller.current!, at, to, clamp(x * PAGE, width));
-      draw(to, Math.min(1, Math.abs(x) / HANDOVER), true, Math.abs(x) > CHANGE ? to : at);
+      draw(to, Math.min(1, Math.abs(x) / HANDOVER), true);
     } else {
       line(strip.current!, at, x * RESIST.names);
       follow(scroller.current!, at, at, 0);
@@ -267,14 +283,15 @@ export function Dock({ ref, label, items, at, open, scroller, onTurn, onOpen, on
     }
     const to = at + (x < 0 ? 1 : -1);
     if (!cancelled && Math.abs(x) > CHANGE && items[to]) {
-      turn(to);
+      turn(to, true);
       return;
     }
-    line(strip.current!, at, 0, TIME.spring);
+    pace(true);
+    line(strip.current!, at, 0, TIME.turn);
     draw();
     const beside = pagesIn(scroller.current!).findIndex((page, i) => i !== at && page.style.display);
-    follow(scroller.current!, at, beside < 0 ? at : beside, 0, TIME.spring);
-    timer.current = window.setTimeout(() => rest(scroller.current!), TIME.spring);
+    follow(scroller.current!, at, beside < 0 ? at : beside, 0, TIME.turn);
+    timer.current = window.setTimeout(() => rest(scroller.current!), TIME.turn);
   };
 
   const onClickCapture = (e: MouseEvent) => {

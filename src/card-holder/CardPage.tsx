@@ -35,20 +35,20 @@ export function CardPage({ ref, section, ready, onClose }: CardPageProps) {
   return (
     <main
       ref={ref}
-      className={`card-page is-${finish}${dark ? ' is-dark' : ''}`}
+      className={`card-page is-${finish}${dark ? ' is-dark' : ''}${ready ? ' is-ready' : ''}`}
       style={{ '--accent': accent, '--metal': colour, '--on-metal': etch, '--sheen': sheen } as CSSProperties}
     >
+      <header inert={open}>
+        <h2 ref={heading} tabIndex={-1}>
+          {tab}
+        </h2>
+        <button type="button" aria-label={`Close ${tab}`} onClick={onClose}>
+          <svg viewBox="0 0 16 16" aria-hidden="true">
+            <path d="M2.5 2.5l11 11M13.5 2.5l-11 11" />
+          </svg>
+        </button>
+      </header>
       <div ref={scroller} className="card-page-scroller" inert={open}>
-        <header>
-          <h2 ref={heading} tabIndex={-1}>
-            {tab}
-          </h2>
-          <button type="button" aria-label={`Close ${tab}`} onClick={onClose}>
-            <svg viewBox="0 0 16 16" aria-hidden="true">
-              <path d="M2.5 2.5l11 11M13.5 2.5l-11 11" />
-            </svg>
-          </button>
-        </header>
         <div className="card-page-items">
           {section === 'skills' ? (
             <Skills groups={items} onPick={(i) => dock.current!.pick(i)} />

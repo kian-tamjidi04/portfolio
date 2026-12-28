@@ -14,18 +14,36 @@ export const FOV = 26;
 const [cardWidth, cardHeight] = data.card.size_m;
 const [holderWidth, holderHeight] = data.holder.size_m;
 
+let measured = { key: '', edge: 0, top: 0, bottom: 0 };
+
+/**
+ * The room that the name and role take above the holder, and the hint and the contact links below it, in
+ * pixels. Measured, as it depends on the phone's safe areas, but only once for each size of screen.
+ */
+function room(width: number, height: number) {
+  const key = `${width} ${height}`;
+  if (measured.key === key) return measured;
+  const name = document.querySelector('.card-holder-name')!.getBoundingClientRect();
+  const links = document.querySelector('.card-holder-links')!.getBoundingClientRect();
+  // The hint is 21 tall. It and the holder have the same gaps as in card-holder.css.
+  const hint = height <= 500 ? 4 + 21 + 4 : 12 + 21 + 12;
+  measured = { key, edge: name.top, top: name.bottom + 12, bottom: height - links.top + hint };
+  return measured;
+}
+
 /** Where things go on a screen of this size. Distances are in metres and the card's size in pixels. */
 export function fit(width: number, height: number) {
-  // Room for the name and role above, and for the hint and the contact links below
-  const [top, bottom] = height <= 500 ? [62, 88] : [width < 600 ? 110 : 134, 126];
+  const { edge, top, bottom } = room(width, height);
   const spread = 2 * Math.tan(MathUtils.degToRad(FOV / 2));
   // Pixels to the metre, for the holder and for a card in front of it as it turns
-  const scale = Math.min((height - top - bottom) / holderHeight, (0.76 * width) / holderWidth);
+  const scale = Math.min((height - top - bottom) / holderHeight, (0.84 * width) / holderWidth);
   const near = Math.max(scale * 1.14, Math.min((0.66 * width) / cardWidth, (0.72 * height) / cardHeight));
   const distance = height / (spread * scale);
   return {
     distance,
     holderY: (bottom - top) / 2 / scale,
+    /** The highest that a card's top edge may look to go, as far from the screen's edge as the name is. */
+    ceiling: (height / 2 - edge) / scale,
     cardZ: distance - height / (spread * near),
     card: { width: cardWidth * near, height: cardHeight * near, radius: data.card.cornerRadius_m * near },
     /** The camera's perspective, as CSS measures it. */

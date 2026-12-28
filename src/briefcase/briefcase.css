@@ -118,6 +118,8 @@ body:has(.briefcase-dark) {
 .briefcase-loading {
   position: absolute;
   inset: 0;
+  /* The same height as the pages, so that it stays put as they take over */
+  height: 100dvh;
   display: grid;
   place-items: center;
   margin: 0;

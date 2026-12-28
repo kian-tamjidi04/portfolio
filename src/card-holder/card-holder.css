@@ -1,10 +1,36 @@
 /* The colours and typeface come from briefcase.css */
+
+/* How near an item is to being the current one. Dock.tsx sets it, and as a number it can be eased. */
+@property --near {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 0;
+}
+
+html {
+  /* The dock's metal runs on below the screen, which mustn't make the page scroll */
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+/* Safari carries the body's colour on behind its bars, so it becomes the page's once one is open */
+body:has(.card-page.is-ready) {
+  background: var(--paper);
+  transition: background-color 0.32s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* Dimmed with the page while the menu is up, like .dock-dim */
+body:has(.card-page.is-ready > .card-page-scroller[inert]) {
+  background: color-mix(in srgb, rgb(44 24 10) 45%, var(--paper));
+}
+
+/* Not fixed, as Safari would take the bars' colour from it, and then never change it */
 .card-holder {
-  position: fixed;
+  /* From the name to the top of the screen, and from the links to its bottom and sides. */
+  --edge: 0.75rem;
+  position: absolute;
   inset: 0;
   height: 100dvh;
-  overflow: clip;
-  overscroll-behavior: none;
 }
 
 .card-holder-front,
@@ -35,7 +61,7 @@
 
 .card-holder-name {
   position: absolute;
-  inset: max(1.25rem, env(safe-area-inset-top)) 0 auto;
+  inset: max(var(--edge), env(safe-area-inset-top)) 0 auto;
   color: var(--label-ink);
   text-align: center;
   pointer-events: none;
@@ -53,11 +79,13 @@
   font-weight: var(--weight-regular);
   line-height: 1.1;
   letter-spacing: -0.02em;
+  /* Measured from the top of the capitals, not the space above them */
+  text-box: trim-start cap alphabetic;
 }
 
 .card-holder-hint {
   position: absolute;
-  inset: auto 0 calc(3.5rem + max(1.25rem, env(safe-area-inset-bottom)));
+  inset: auto 0 calc(3.5rem + max(var(--edge), env(safe-area-inset-bottom)));
   margin: 0;
   color: var(--ink-soft);
   font-size: var(--text-sm);
@@ -72,11 +100,11 @@
 /* ─── Contact links, plain like the briefcase's Reset view ─── */
 .card-holder-links {
   position: absolute;
-  inset: auto 0 max(1.25rem, env(safe-area-inset-bottom));
+  inset: auto 0 max(var(--edge), env(safe-area-inset-bottom));
   display: flex;
   justify-content: center;
   gap: 0.5rem;
-  padding: 0 0.75rem;
+  padding: 0 var(--edge);
 }
 
 .card-holder-links a {
@@ -134,6 +162,8 @@
 
 /* ─── A card as a page ─────────────────────────────────────── */
 .card-page {
+  /* From one item to the next. Dock.tsx has the same time, and picks the easing. */
+  --turn: 0.6s var(--turn-ease, ease);
   /* The strip along the dock's top, and how much taller it is for a thumb with the menu up */
   --dock-top: 1.375rem;
   --dock-rise: 1.625rem;
@@ -150,6 +180,11 @@
   will-change: transform;
 }
 
+/* Lets the dock's metal out below, once the page is open in full */
+.card-page.is-ready {
+  overflow: visible;
+}
+
 /* Runs on a little way behind the dock, whose corners are round */
 .card-page-scroller {
   flex: 1 1 0;
@@ -162,14 +197,13 @@
   scrollbar-width: none;
 }
 
+/* Above the scroller and not sticky in it, as Safari would keep its colour behind the top bar */
 .card-page header {
-  position: sticky;
-  top: 0;
-  z-index: 2;
+  flex: none;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: calc(0.8125rem + env(safe-area-inset-top)) max(0.6875rem, env(safe-area-inset-right)) 0.125rem
+  padding: calc(0.8125rem + env(safe-area-inset-top)) max(var(--edge), env(safe-area-inset-right)) 0.125rem
     max(1.5rem, env(safe-area-inset-left));
   background: var(--paper);
 }
@@ -201,16 +235,22 @@
   line-height: 1.35;
 }
 
-.card-page header button {
+/* The secondary buttons, close and the dock's arrows: Return to wallet's shape, in outline */
+.card-page :is(header button, .dock-bar > button:not(.dock-title)) {
   display: grid;
   place-items: center;
   width: 2.75rem;
   height: 2.75rem;
   padding: 0;
-  border: 0;
-  border-radius: 50%;
+  border: 1px solid currentColor;
+  border-radius: 0.875rem;
   background: none;
-  color: inherit;
+  cursor: pointer;
+}
+
+/* On the page and not the metal, so in the heading's colour */
+.card-page header button {
+  color: var(--accent);
 }
 
 .card-page svg {
@@ -230,6 +270,12 @@
 .card-page-skills {
   padding: 0.25rem max(1.5rem, env(safe-area-inset-right), calc(50% - 20rem)) 4rem
     max(1.5rem, env(safe-area-inset-left), calc(50% - 20rem));
+}
+
+/* One goes before the next comes, so that they are both faint as they pass */
+.card-page article,
+.dock-strip > span {
+  --handover: calc(1.5 * var(--near) - 0.5);
 }
 
 /* Only the current item shows, until the dock brings in the one beside it */
@@ -322,8 +368,8 @@
   opacity: calc(0.36 + 0.64 * var(--near, 0));
   filter: blur(calc(5.2px * (1 - var(--near, 0))));
   transition:
-    opacity 0.28s,
-    filter 0.28s;
+    opacity var(--turn),
+    filter var(--turn);
 }
 
 /* ─── The dock ─────────────────────────────────────────────── */
@@ -347,10 +393,6 @@
   z-index: 4;
   padding: 0 env(safe-area-inset-right) var(--dock-end) env(safe-area-inset-left);
   border-radius: 1.625rem 1.625rem 0 0;
-  background: var(--sheen);
-  box-shadow:
-    0 -8px 24px rgb(60 34 14 / 0.2),
-    inset 0 1px 0 var(--rim);
   color: var(--on-metal);
   cursor: grab;
   touch-action: none;
@@ -358,7 +400,20 @@
   user-select: none;
 }
 
-.is-brushed .dock {
+/* The metal, which runs on below the page to show behind Safari's bottom bar */
+.dock::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 -12rem;
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--sheen);
+  box-shadow:
+    0 -8px 24px rgb(60 34 14 / 0.2),
+    inset 0 1px 0 var(--rim);
+}
+
+.is-brushed .dock::before {
   background:
     repeating-linear-gradient(
       1deg,
@@ -458,10 +513,13 @@
   background: var(--lit);
 }
 
+/* Hugs its label, with the same padding as the briefcase's main button */
 .dock .dock-return {
   flex: none;
+  align-self: center;
   height: 3.25rem;
   margin-top: 0.75rem;
+  padding: 0 1.6rem;
   border-radius: 0.875rem;
   background: var(--on-metal);
   color: var(--metal);
@@ -494,34 +552,28 @@
   flex: none;
   align-content: center;
   width: 15rem;
-  opacity: 0;
+  opacity: var(--handover);
   text-align: center;
-  transition: opacity 0.2s;
+  transition: --near var(--turn);
   white-space: nowrap;
 }
 
 .dock-bar > button:not(.dock-title) {
   position: absolute;
-  top: 0;
-  left: 0.5rem;
-  display: grid;
-  place-items: center;
-  width: 3rem;
-  height: 3rem;
-  cursor: pointer;
-  transition: opacity 0.2s;
+  top: 0.125rem;
+  left: var(--edge);
+  /* Fades in step with the page as it slides, and not once it has arrived */
+  opacity: calc(1 - 0.7 * var(--at-first, 0));
+  transition: opacity var(--turn);
 }
 
 .dock-bar > button:last-child:not(.dock-title) {
-  right: 0.5rem;
+  right: var(--edge);
   left: auto;
+  opacity: calc(1 - 0.7 * var(--at-last, 0));
 }
 
-.dock-bar > button[aria-disabled='true'] {
-  opacity: 0.3;
-}
-
-[data-sliding] .dock-bar > button:not(.dock-title) {
+.card-page[data-sliding] .dock-bar > button:not(.dock-title) {
   opacity: 0;
 }
 
@@ -539,28 +591,30 @@
   background: currentColor;
   opacity: calc(0.35 + 0.65 * var(--near, 0));
   transition:
-    width 0.3s,
-    opacity 0.3s;
+    width var(--turn),
+    opacity var(--turn);
 }
 
 /* Under a finger, these keep up with it */
-[data-sliding] :is(.dock-dots span, .card-page-skills li) {
+[data-sliding] :is(.dock-dots span, .dock-strip > span, .card-page-skills li) {
   transition: none;
 }
 
-/* Shares the room by the length of each label */
 @media (max-width: 360px) {
+  /* Shares the room by the length of each label */
   .card-holder-links a {
     flex: 1 1 auto;
+  }
+
+  /* Clear of the longest names */
+  .card-page .dock-bar > button:not(.dock-title) {
+    width: 2.25rem;
+    margin-inline: -0.25rem;
   }
 }
 
 /* The heights here are allowed for in flight.ts */
 @media (max-height: 500px) {
-  .card-holder-name {
-    top: 0.75rem;
-  }
-
   .card-holder h1 {
     font-size: var(--text-xl);
   }
@@ -570,12 +624,8 @@
     display: none;
   }
 
-  .card-holder-links {
-    bottom: max(0.5rem, env(safe-area-inset-bottom));
-  }
-
   .card-holder-hint {
-    bottom: calc(3.25rem + max(0.5rem, env(safe-area-inset-bottom)));
+    bottom: calc(3rem + max(var(--edge), env(safe-area-inset-bottom)));
   }
 
   /* On its side a phone has little height, so the dock leaves more of it to the page and the menu */

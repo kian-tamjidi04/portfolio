@@ -5,6 +5,7 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { Canvas } from '@react-three/fiber';
 import { useReducedMotion } from 'framer-motion';
 import { NeutralToneMapping } from 'three';
+import { Loading } from '../briefcase/Loading';
 import { SECTIONS, folders, links, name, role } from '../briefcase/pages';
 import type { Section } from '../briefcase/pages';
 import { Reflections } from '../briefcase/Reflections';
@@ -203,6 +204,7 @@ export function CardHolderPage() {
               <Ready onReady={setReady} />
             </Suspense>
           </Canvas>
+          {!ready && <Loading />}
         </div>
         {/* The cards themselves are what a finger uses. These are for keyboards and screen readers. */}
         <nav ref={buttons} className="card-holder-buttons" aria-label="Cards">
@@ -218,9 +220,7 @@ export function CardHolderPage() {
             </button>
           ))}
         </nav>
-        <p className={`card-holder-hint${turned ? ' is-done' : ''}`}>
-          {ready ? 'Tap a card, or swipe to turn' : 'Loading the card holder…'}
-        </p>
+        {ready && <p className={`card-holder-hint${turned ? ' is-done' : ''}`}>Tap a card, or swipe to turn</p>}
         <nav className="card-holder-links" aria-label="Contact">
           {['LinkedIn', 'Email', 'GitHub'].map((platform) => {
             const link = links.find((l) => l.platform === platform);

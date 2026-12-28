@@ -5,6 +5,7 @@ import { NeutralToneMapping } from 'three';
 import { Briefcase } from './Briefcase';
 import type { Move, Pick, State } from './Briefcase';
 import { Lights } from './Lights';
+import { Loading } from './Loading';
 import { HUSH } from './mood';
 import type { Mood } from './mood';
 import { folders, name, role } from './pages';
@@ -171,7 +172,7 @@ export function BriefcasePage() {
             <Ready onReady={setReady} />
           </Suspense>
         </Canvas>
-        {!ready && <p className="briefcase-loading">Loading the briefcase…</p>}
+        {!ready && <Loading />}
       </main>
       {ready && (
         <>

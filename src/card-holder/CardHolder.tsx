@@ -3,7 +3,7 @@ import type { Ref } from 'react';
 import { useGLTF } from '@react-three/drei';
 import { useFrame, useThree } from '@react-three/fiber';
 import type { ThreeEvent } from '@react-three/fiber';
-import { MathUtils, Mesh, MeshStandardMaterial, Vector3 } from 'three';
+import { Box3, MathUtils, Mesh, MeshStandardMaterial, Vector3 } from 'three';
 import type { Group, Object3D } from 'three';
 import { fontReady } from '../briefcase/letters';
 import { inlayMonogram } from '../briefcase/monogram';
@@ -20,6 +20,7 @@ const MODEL = `${import.meta.env.BASE_URL}models/card-holder.glb`;
 const FRONT = { across: new Vector3(1, 0, 0), down: new Vector3(0, -1, 0), out: new Vector3(0, 0, 1) };
 
 const HEIGHT = data.holder.size_m[1];
+const CARD = { width: data.card.size_m[0], height: data.card.size_m[1] };
 /** How far the holder tips towards or away from the viewer, in radians. */
 const TIP = 0.4;
 /** A finger that moves less than this, in pixels, is a tap. */
@@ -77,6 +78,8 @@ function prepare(model: Object3D) {
       section,
       node,
       rest: node.position.clone(),
+      /** Its top edge, above the middle of the holder. */
+      top: new Box3().setFromObject(node).max.y - HEIGHT / 2,
       up: new Vector3(...data.joints[`${section}_move.x`].axis),
       // Just clear of its pocket
       clear: data.clips[`${section}_out`][0].to / 1000,
@@ -178,7 +181,7 @@ export function CardHolder({ ref, start, reducedMotion, onPick, onFly, onLand }:
       settling = true;
       return MathUtils.damp(from, to, pace, delta);
     };
-    const { distance, holderY, cardZ } = fit(size.width, size.height);
+    const { distance, holderY, ceiling, cardZ } = fit(size.width, size.height);
     camera.position.set(0, 0, distance);
 
     const now = turn.current;
@@ -186,7 +189,6 @@ export function CardHolder({ ref, start, reducedMotion, onPick, onFly, onLand }:
       now.yaw = ease(now.yaw, now.aim, 6);
       now.tip = ease(now.tip, 0, 6);
     }
-    spinner.current!.position.setY(holderY);
     spinner.current!.rotation.set(now.tip, now.yaw, 0);
 
     const before = trip.at;
@@ -204,10 +206,17 @@ export function CardHolder({ ref, start, reducedMotion, onPick, onFly, onLand }:
     trip.speed = MathUtils.lerp(trip.speed, (trip.at - before) / delta, 0.5);
     const landed = trip.section !== null && trip.clock === 1 && trip.at === trip.to;
 
+    // Where there's no room above for a card to rise clear of its pocket, the holder slides down off it instead
+    const lift = reducedMotion ? 0 : MathUtils.smoothstep(trip.at, 0, 0.36);
+    const flying = cards.find((card) => card.section === trip.section);
+    const over = flying ? Math.max(0, holderY + flying.top + flying.clear - ceiling) : 0;
+    spinner.current!.position.setY(holderY - over * lift);
+
     cards.forEach(({ section, node, rest, up, clear }) => {
       const at = section === trip.section && !reducedMotion ? trip.at : 0;
-      const out = MathUtils.smoothstep(at, 0, 0.36) * clear;
+      const out = at > 0 ? lift * clear : 0;
       node.position.copy(rest).addScaledVector(up, out);
+      const angle = (Math.PI / 2) * MathUtils.clamp((at - EDGE + TURN) / TURN, 0, 1) ** 2;
       if (at > 0) {
         // Forward once it is clear of its pocket, then down in front of the holder to the middle
         node.parent!.updateWorldMatrix(true, false);
@@ -216,8 +225,13 @@ export function CardHolder({ ref, start, reducedMotion, onPick, onFly, onLand }:
         const down = MathUtils.smoothstep(at, 0.32, EDGE);
         const { z } = node.position; // slides lean forward, like the pockets
         node.position.lerp(middle, down).setZ(MathUtils.lerp(z, middle.z, forward));
+        // It looks taller as it comes nearer, its leading edge most of all, so it comes down enough to stay in view
+        const place = node.parent!.localToWorld(node.position);
+        const nearest = place.z + (Math.sin(angle) * CARD.width) / 2;
+        place.setY(Math.min(place.y, ceiling * (1 - nearest / distance) - CARD.height / 2));
+        node.parent!.worldToLocal(place);
       }
-      node.rotation.set(0, (Math.PI / 2) * MathUtils.clamp((at - EDGE + TURN) / TURN, 0, 1) ** 2, 0);
+      node.rotation.set(0, angle, 0);
       node.visible = at < EDGE;
     });
 
