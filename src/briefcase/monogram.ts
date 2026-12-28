@@ -9,15 +9,15 @@ type Line = [x1: number, y1: number, x2: number, y2: number];
 
 /** Kian's initials as drawn, from "Portfolio Folders.svg": the lines' ends, with y going down. */
 const DRAWN: Line[] = [
-  [66.1975, 2, 66.1975, 130.809],
-  [2.69337, 2, 2, 130.809],
-  [2.69338, 2, 129.716, 2],
-  [4.79327, 66.8829, 66.1975, 2],
-  [2.93587, 67.5478, 66.1975, 130.809],
+  [66, 2, 66, 130],
+  [2, 2, 2, 130],
+  [2, 2, 130, 2],
+  [2, 66, 66, 2],
+  [2, 66, 66, 130],
 ];
 const LEFT = 2;
 const TOP = 2;
-const WIDE = 129.716 - LEFT;
+const WIDE = 130 - LEFT;
 
 /** The lines, to fill a given width with strokes of a given weight. */
 function linesFor(left: number, top: number, width: number, weight: number) {
