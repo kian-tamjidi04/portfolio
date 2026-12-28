@@ -1,0 +1,313 @@
+/*
+ * The business card, from artboard 65.3 of the "Contact Me business card" canvas. It is laid out at the artboard's
+ * size and then placed in the scene, so its sizes are the design's own pixels rather than the site's type scale.
+ * Where things are is in cardDesign.ts, and how they move in cardMotion.ts.
+ */
+.contact-card-place {
+  --cc-dark: #292217;
+  --cc-light: #f7f1e3;
+  --cc-blue: #347fc6;
+  pointer-events: auto;
+  animation: cc-arrive 0.25s ease;
+}
+
+/* The print underneath is the same, so it only has to fade away */
+.contact-card-place.is-leaving {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s ease;
+}
+
+@keyframes cc-arrive {
+  from {
+    opacity: 0;
+  }
+}
+
+.contact-card {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--cc-dark);
+  color: var(--cc-light);
+  /* The same everywhere on the card, where the site's grows with the type */
+  word-spacing: 1.12px;
+  user-select: none;
+  -webkit-user-select: none;
+  transition:
+    background-color 0.35s,
+    color 0.35s;
+}
+
+[data-engineer] .contact-card {
+  background: var(--cc-light);
+  color: var(--cc-dark);
+}
+
+.contact-card * {
+  word-spacing: inherit;
+}
+
+/* It draws its own cursor */
+.contact-card,
+.contact-card a,
+.contact-card button {
+  cursor: none;
+}
+
+@media (hover: none) {
+  .contact-card,
+  .contact-card a,
+  .contact-card button {
+    cursor: auto;
+  }
+}
+
+.cc-layer {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+}
+
+.cc-over {
+  z-index: 2;
+}
+
+.cc-design,
+.cc-engineer {
+  transition: opacity 0.28s;
+}
+
+.cc-engineer,
+[data-engineer] .cc-design {
+  opacity: 0;
+}
+
+[data-engineer] .cc-engineer {
+  opacity: 1;
+}
+
+.cc-name {
+  position: absolute;
+  margin: 0;
+  white-space: nowrap;
+}
+
+/* ─── The two titles ───────────────────────────────────────── */
+.cc-titles {
+  position: absolute;
+  display: flex;
+}
+
+.cc-title {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-family: inherit;
+  transition: opacity 0.2s;
+}
+
+.cc-title[aria-pressed='false'] {
+  opacity: 0.55;
+}
+
+.cc-title[aria-pressed='false']:hover {
+  opacity: 1;
+}
+
+.cc-title:focus-visible {
+  outline: 4px solid currentColor;
+  outline-offset: 10px;
+  border-radius: 8px;
+}
+
+/* ─── The links ────────────────────────────────────────────── */
+.cc-links {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.cc-link {
+  position: relative;
+  display: block;
+  color: inherit;
+  text-decoration: none;
+}
+
+.cc-link:hover,
+.cc-link:focus-visible {
+  color: var(--cc-blue);
+  transition: color 0.15s;
+}
+
+/* The selection box goes to it instead */
+.cc-link:focus-visible {
+  outline: none;
+}
+
+/* ─── The monogram ─────────────────────────────────────────── */
+.cc-mark {
+  position: absolute;
+  overflow: visible;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  pointer-events: all;
+}
+
+.cc-mark.is-drawing path {
+  stroke-dasharray: 101 200;
+  animation:
+    cc-draw 0.5s cubic-bezier(0.4, 0, 0.2, 1) both,
+    cc-tint 1.5s ease both;
+}
+
+.cc-mark.is-drawing path:nth-child(2) {
+  animation-delay: 0.09s, 0s;
+}
+
+.cc-mark.is-drawing path:nth-child(3) {
+  animation-delay: 0.18s, 0s;
+}
+
+.cc-mark.is-drawing path:nth-child(4) {
+  animation-delay: 0.27s, 0s;
+}
+
+.cc-mark.is-drawing path:nth-child(5) {
+  animation-delay: 0.36s, 0s;
+}
+
+@keyframes cc-draw {
+  0% {
+    stroke-dashoffset: 101;
+    opacity: 0;
+  }
+
+  1% {
+    opacity: 1;
+  }
+
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+}
+
+@keyframes cc-tint {
+  0%,
+  45% {
+    stroke: var(--cc-blue);
+  }
+
+  100% {
+    stroke: currentColor;
+  }
+}
+
+/* ─── The selection box ────────────────────────────────────── */
+.cc-frame {
+  stroke: var(--cc-blue);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* ─── The cursor, an arrow or a caret, and its name tag ────── */
+.cc-cursor,
+.cc-you {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 4;
+  pointer-events: none;
+}
+
+.cc-arrow,
+.cc-caret {
+  position: absolute;
+  transition: opacity 0.14s;
+}
+
+.cc-arrow {
+  top: -3px;
+  left: -3px;
+  fill: var(--cc-blue);
+  stroke: var(--cc-dark);
+  stroke-linejoin: round;
+  stroke-width: 3;
+}
+
+.cc-caret {
+  top: -40px;
+  left: -40px;
+  fill: none;
+  stroke: var(--cc-blue);
+  stroke-linecap: round;
+  stroke-width: 5;
+}
+
+.cc-caret,
+[data-engineer] .cc-arrow {
+  opacity: 0;
+}
+
+[data-engineer] .cc-caret {
+  opacity: 1;
+}
+
+.cc-caret path {
+  transition: scale 0.2s cubic-bezier(0.2, 1.3, 0.4, 1);
+  animation: cc-blink 1.1s infinite;
+}
+
+/* Smaller and steady over anything that can be pressed */
+.contact-card:has(.cc-link:hover, .cc-title:hover) .cc-caret path {
+  scale: 0.74;
+  animation: none;
+}
+
+@keyframes cc-blink {
+  0%,
+  54% {
+    opacity: 1;
+  }
+
+  55%,
+  100% {
+    opacity: 0;
+  }
+}
+
+.cc-you {
+  padding: 0 13px;
+  border-radius: 9px;
+  background: var(--cc-blue);
+  color: var(--cc-dark);
+  font-size: 28px;
+  font-weight: var(--weight-bold);
+  font-variant-numeric: tabular-nums;
+  line-height: 42px;
+  white-space: nowrap;
+  transition:
+    opacity 0.14s,
+    color 0.3s;
+}
+
+[data-engineer] .cc-you {
+  color: #fff;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .contact-card-place,
+  .contact-card-place * {
+    animation: none !important;
+    transition: none !important;
+  }
+}

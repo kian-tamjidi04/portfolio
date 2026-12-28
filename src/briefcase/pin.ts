@@ -37,3 +37,12 @@ export function pin(
 
 /** Puts drei's `<Html>` at the canvas's top left corner, for `pin` to move what is in it. */
 export const atCorner = () => [0, 0];
+
+/** Where a point in the window falls on a pinned element, in the element's own pixels. */
+export function unpin(element: HTMLElement, clientX: number, clientY: number) {
+  const canvas = element.parentElement!.getBoundingClientRect();
+  const { x, y, w } = new DOMMatrix(element.style.transform)
+    .inverse()
+    .transformPoint(new DOMPoint(clientX - canvas.left, clientY - canvas.top));
+  return { x: x / w, y: y / w };
+}

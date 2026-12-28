@@ -1,9 +1,9 @@
 import { BoxGeometry, Color, Float32BufferAttribute, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, Vector3 } from 'three';
 import type { Material, Object3D } from 'three';
 import { embossPouch, embossTag } from './emboss';
+import { printCard } from './cardPrint';
 import { coarsenGrain } from './leather';
 import { LETTERING, reletter } from './letters';
-import { printCard } from './monogram';
 import type { Section } from './pages';
 import { Swatches } from './swatches';
 

@@ -5,8 +5,8 @@ import { useFrame, useThree } from '@react-three/fiber';
 import type { ThreeEvent } from '@react-three/fiber';
 import { Box3, Euler, LoopOnce, MathUtils, Matrix4, Quaternion, Raycaster, Spherical, Vector2, Vector3 } from 'three';
 import type { AnimationAction, AnimationClip, Camera, Object3D, PerspectiveCamera } from 'three';
-import { CardLinks } from './CardLinks';
 import data from './animations.json';
+import { ContactCard } from './ContactCard';
 import { FolderPages } from './FolderPages';
 import { fontReady } from './letters';
 import { HUSH } from './mood';
@@ -40,11 +40,20 @@ const MODEL = `${import.meta.env.BASE_URL}models/briefcase.glb`;
 /** Loose things, which clicks pass over. */
 const DECORATION = /^(notebook|glasses|pencil|pen|eye|key|clover|duck)(_|$)/;
 
+/** How much larger the card is on the screen than from the model's own camera. */
+const CARD_ZOOM = 1.15;
+
 /** Face-on views of the case. The card's comes with the model, and a folder's from the folder itself. */
 const SHOTS = {
   shut: { target: [0, 0.05, 0.085], position: [0, 1.0, 1.19] },
   open: { target: [0, 0.165, 0.03], position: [0, 0.69, 1.55] },
-  card: data.cameras.card,
+  card: {
+    target: data.cameras.card.target,
+    position: data.cameras.card.position.map((at, i) => {
+      const middle = data.cameras.card.target[i];
+      return middle + (at - middle) / CARD_ZOOM;
+    }),
+  },
 };
 /** Room to leave around an open folder, in metres. */
 const SPREAD = { width: 0.67, height: 0.31 };
@@ -178,7 +187,7 @@ export function Briefcase({
   }, [move, actions, mixer, reducedMotion]);
 
   // Where the pointer is on the screen, or null for a finger, which can't hover. The canvas's own events
-  // won't do, as they stop over the card's links.
+  // won't do, as they stop over the card.
   const pointer = useRef<{ x: number; y: number } | null>(null);
   const invalidate = useThree((three) => three.invalidate);
   useEffect(() => {
@@ -472,7 +481,7 @@ export function Briefcase({
       />
       {isFolder(reading) && <FolderPages key={reading} section={reading} scene={scene} open={!move} />}
       {reading === 'about' && <TagPages scene={scene} open={!move} />}
-      {state === 'card' && !move && <CardLinks scene={scene} />}
+      {((state === 'card' && !move) || move?.clip === 'card_hide') && <ContactCard scene={scene} out={!move} />}
       <OrbitControls
         ref={controls}
         enabled={!move && !reading && state !== 'card'}

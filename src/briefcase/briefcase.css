@@ -338,36 +338,6 @@ body:has(.briefcase-dark) {
   }
 }
 
-/* ─── Links on the business card ───────────────────────────── */
-.card-links a {
-  position: absolute;
-  left: 7%;
-  width: 24%;
-  height: 10%;
-  color: transparent;
-  pointer-events: auto;
-}
-
-.card-links a:nth-child(1) {
-  top: 60%;
-}
-
-.card-links a:nth-child(2) {
-  top: 70%;
-}
-
-.card-links a:nth-child(3) {
-  top: 80%;
-}
-
-.card-links a:hover {
-  border-bottom: 4px solid var(--label-ink);
-}
-
-.card-links a:focus-visible {
-  outline: 5px solid var(--label-ink);
-}
-
 /* ─── An open folder ───────────────────────────────────────── */
 .folder {
   display: flex;

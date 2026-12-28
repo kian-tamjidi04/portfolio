@@ -144,5 +144,9 @@ not viewport width.
   `--type-zoom` because its pages are drawn smaller than they are laid out.
 - Lettering in the 3D scenes (labels, tag, swatches, business card, metal cards) is drawn on
   canvases with `setType()` from `src/briefcase/letters.ts`, over the models' own lettering.
+- The briefcase's business card is artboard 65.3 of the "Contact Me business card" canvas, copied exactly.
+  `src/briefcase/cardDesign.ts` holds its numbers, used by both the live HTML card (`ContactCard.tsx`,
+  `cardMotion.ts`, `contactCard.css`) and the matching print on the 3D card (`cardPrint.ts`). It is laid out in the
+  artboard's own pixels, so it is the exception to the type tokens above.
 - `concepts/` holds untracked standalone design experiments; it is not part of the
   deployed site.
