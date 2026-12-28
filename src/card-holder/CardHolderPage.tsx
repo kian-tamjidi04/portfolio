@@ -27,7 +27,6 @@ export function CardHolderPage() {
   const [section, setSection] = useState(start);
   const [stage, setStage] = useState<Stage>('reading');
   const [ready, setReady] = useState(false);
-  const [turned, setTurned] = useState(false);
   const holder = useRef<CardHolderHandle>(null);
   const page = useRef<HTMLElement>(null);
   const buttons = useRef<HTMLElement>(null);
@@ -146,7 +145,6 @@ export function CardHolderPage() {
   };
   const onUp = (e: PointerEvent) => {
     if (finger.current?.id !== e.pointerId) return;
-    if (finger.current.moved) setTurned(true);
     finger.current = null;
     holder.current?.drop();
   };
@@ -220,7 +218,7 @@ export function CardHolderPage() {
             </button>
           ))}
         </nav>
-        {ready && <p className={`card-holder-hint${turned ? ' is-done' : ''}`}>Tap a card, or swipe to turn</p>}
+        {ready && <p className="card-holder-hint">Tap a card or swipe to turn</p>}
         <nav className="card-holder-links" aria-label="Contact">
           {['LinkedIn', 'Email', 'GitHub'].map((platform) => {
             const link = links.find((l) => l.platform === platform);

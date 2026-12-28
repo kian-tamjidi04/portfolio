@@ -88,13 +88,10 @@ body:has(.card-page.is-ready > .card-page-scroller[inert]) {
   inset: auto 0 calc(3.5rem + max(var(--edge), env(safe-area-inset-bottom)));
   margin: 0;
   color: var(--ink-soft);
-  font-size: var(--text-sm);
+  font-size: var(--text-md);
+  font-weight: var(--weight-bold);
   text-align: center;
   pointer-events: none;
-}
-
-.card-holder-hint.is-done {
-  opacity: 0;
 }
 
 /* ─── Contact links, plain like the briefcase's Reset view ─── */
