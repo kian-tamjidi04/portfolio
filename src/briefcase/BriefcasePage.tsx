@@ -205,7 +205,8 @@ export function BriefcasePage() {
           <SideMenu
             slots={SLOTS}
             shown={caseOpen || !atCase || switching}
-            across={!caseOpen || !atCase || switching}
+            // As the case shuts, it fades out where it is. As the tag goes back on the shut case, that is along the top.
+            across={!atCase || switching || (!caseOpen && last !== null)}
             current={atCase ? null : state}
             opening={move?.clip === 'open_case'}
             focus={state === 'open' && !switching ? last : null}

@@ -101,7 +101,11 @@ const BRIGHTEN = [0, 0.7];
  * always above the table.
  */
 const BOUNDS = {
-  box: new Box3(new Vector3(-0.16, 0.04, -0.12), new Vector3(0.16, 0.24, 0.14)),
+  box: {
+    shut: new Box3(new Vector3(-0.16, 0.04, -0.12), new Vector3(0.16, 0.24, 0.14)),
+    // Up to the top of the lid
+    open: new Box3(new Vector3(-0.16, 0.04, -0.12), new Vector3(0.16, 0.44, 0.14)),
+  },
   nearest: 0.45,
   furthest: 1.9,
   lowest: MathUtils.degToRad(80),
@@ -367,7 +371,7 @@ export function Briefcase({
       if (!controls.current.enabled) return;
       // Moves the camera along with what it looks at, so that the view stops at the edge without turning
       const { target } = controls.current;
-      BOUNDS.box.clampPoint(target, aim);
+      BOUNDS.box[state === 'shut' ? 'shut' : 'open'].clampPoint(target, aim);
       camera.position.add(offset.subVectors(aim, target));
       target.copy(aim);
       const { position, target: middle } = home.current;
