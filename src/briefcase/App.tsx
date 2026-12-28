@@ -1,4 +1,5 @@
 import { Suspense, lazy, useSyncExternalStore } from 'react';
+import { Fallback } from './Fallback';
 
 /** Phones, upright tablets and narrow windows. A phone on its side can be wider, but is never as tall. */
 const narrow = window.matchMedia('(max-width: 900px), (max-height: 500px) and (pointer: coarse)');
@@ -17,5 +18,9 @@ const CardHolderPage = lazy(() =>
 /** The briefcase, or on a narrow screen the card holder. */
 export function App() {
   const small = useSyncExternalStore(watch, () => narrow.matches);
-  return <Suspense fallback={null}>{small ? <CardHolderPage /> : <BriefcasePage />}</Suspense>;
+  return (
+    <Fallback>
+      <Suspense fallback={null}>{small ? <CardHolderPage /> : <BriefcasePage />}</Suspense>
+    </Fallback>
+  );
 }

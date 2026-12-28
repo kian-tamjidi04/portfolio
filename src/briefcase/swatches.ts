@@ -31,7 +31,7 @@ export const STRIPS = [
  */
 const HANG = MathUtils.degToRad(158);
 /** How far apart they hang. The rivet pinches them, or they would all hang in line. */
-const SPACING = MathUtils.degToRad(24);
+const SPACING = MathUtils.degToRad(26);
 /** How far one swings out for the pointer. */
 const NUDGE = MathUtils.degToRad(7);
 
@@ -76,6 +76,7 @@ export class Swatches {
   constructor(scene: Object3D) {
     scene.getObjectByName(SPARE)!.removeFromParent();
     const cover = makeBlade(scene.getObjectByName('skills_cover_pivot')!);
+    shortenCover(scene.getObjectByName('fan_cover')!);
     cover.hanging = turnCoverLabel(cover.pivot);
     this.blades = [
       cover,
@@ -205,6 +206,21 @@ export function swatchOf(object: Object3D | null): number | null {
   return STRIPS.findIndex((strip) => strip.node === name);
 }
 
+/** Brings the tip of the cover down to the swatches'. Its corners and its label keep their shape. */
+function shortenCover(cover: Object3D) {
+  cover.traverse((o) => {
+    if (!(o instanceof Mesh)) return;
+    const from = o.geometry.attributes.position;
+    const points = Array.from({ length: from.count }, (_, i) => {
+      const z = from.getZ(i);
+      return [from.getX(i), from.getY(i), z > 0 ? z - SHORTER / cover.scale.z : z];
+    }).flat();
+    o.geometry = o.geometry.clone().setAttribute('position', new Float32BufferAttribute(points, 3));
+    o.geometry.computeBoundingBox();
+    o.geometry.computeBoundingSphere();
+  });
+}
+
 /** Copies the cover's label upside down, so that it can still be read while the cover hangs. */
 function turnCoverLabel(pivot: Object3D) {
   const parts: Mesh[] = [];
@@ -233,7 +249,13 @@ function turnCoverLabel(pivot: Object3D) {
 
 // ─── What is printed on them ───────────────────────────────────
 
-const [WIDTH, HEIGHT] = data.skills.size_m;
+/**
+ * How much shorter the swatches and their cover are than in the model, in metres. There, they reach over the leather
+ * above their pocket. This keeps them off it even while they are lifted for a pointer.
+ */
+const SHORTER = 0.013;
+const WIDTH = data.skills.size_m[0];
+const HEIGHT = data.skills.size_m[1] - SHORTER;
 /** Pixels to the metre, on the swatches' prints. */
 const SHARP = 1024 / WIDTH;
 const SIZE = { width: 1024, height: Math.round(HEIGHT * SHARP) };
@@ -325,8 +347,8 @@ function drawWriting(i: number) {
 function drawTip(i: number) {
   return (pen: CanvasRenderingContext2D) => {
     const { short, color } = STRIPS[i];
-    // Towards the side that the swatch in front leaves clear
-    pen.translate(SIZE.width / 2 + mm(4.5), TIP / 2);
+    // Towards the side and the end that the swatch in front leaves clear
+    pen.translate(SIZE.width / 2 + mm(7), TIP / 2 - mm(4));
     pen.rotate(Math.PI);
     pen.textAlign = 'center';
     pen.textBaseline = 'alphabetic';
@@ -365,7 +387,8 @@ function addSwatch(anchor: Object3D, model: Mesh, draw: Drawing) {
   const { position, uv } = geometry.attributes;
   for (let i = 0; i < position.count; i++) uv.setXY(i, position.getX(i) / WIDTH + 0.5, position.getY(i) / HEIGHT + 0.5);
   const swatch = new Mesh(geometry, new MeshStandardMaterial({ map: print(draw), roughness: 0.88 }));
-  swatch.position.z = -THICK;
+  // Shorter at the tip only, as the rivet goes through the foot
+  swatch.position.set(0, -SHORTER / 2, -THICK);
   swatch.castShadow = swatch.receiveShadow = true;
   model.visible = false;
   anchor.add(swatch);
@@ -375,7 +398,7 @@ function addSwatch(anchor: Object3D, model: Mesh, draw: Drawing) {
 function addWriting(anchor: Object3D, draw: Drawing) {
   const material = new MeshStandardMaterial({ map: print(draw), transparent: true, depthWrite: false, roughness: 0.88 });
   const sheet = new Mesh(new PlaneGeometry(WIDTH, HEIGHT), material);
-  sheet.position.z = 0.00012;
+  sheet.position.set(0, -SHORTER / 2, 0.00012);
   sheet.receiveShadow = true;
   sheet.renderOrder = 1;
   anchor.add(sheet);

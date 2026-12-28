@@ -4,7 +4,7 @@ import { OrbitControls, useAnimations, useGLTF } from '@react-three/drei';
 import { useFrame, useThree } from '@react-three/fiber';
 import type { ThreeEvent } from '@react-three/fiber';
 import { Box3, Euler, LoopOnce, MathUtils, Matrix4, Quaternion, Raycaster, Spherical, Vector2, Vector3 } from 'three';
-import type { AnimationClip, Camera, Object3D, PerspectiveCamera } from 'three';
+import type { AnimationAction, AnimationClip, Camera, Object3D, PerspectiveCamera } from 'three';
 import { CardLinks } from './CardLinks';
 import data from './animations.json';
 import { FolderPages } from './FolderPages';
@@ -25,6 +25,8 @@ export type Pick = 'case' | Slot;
 export interface Move {
   clip: string;
   undoes: string;
+  /** One folder making way for another. They open in the same place, so the room stays dark and the camera hardly moves. */
+  still: boolean;
 }
 
 /**
@@ -54,7 +56,7 @@ const OVERHEAD = 0.001;
 /** How much sooner the tag opens than in the model, where it first comes off the handle. In seconds. */
 const SOONER = 0.45;
 /** Leaves room under the swatches for the button that puts them back. */
-const FAN_SPREAD = { width: 0.3, height: 0.285 };
+const FAN_SPREAD = { width: 0.3, height: 0.26 };
 /** The middle of the hanging and standing swatches, from their rivet. In metres. */
 const FAN_MIDDLE = new Vector3(0.012, 0, 0.002);
 /**
@@ -157,18 +159,23 @@ export function Briefcase({
   const clips = useMemo(() => gltf.animations.map(adapt), [gltf]);
   const { actions, mixer } = useAnimations(clips, scene);
 
+  // On its own, as what comes next can change during a clip, which shouldn't start it again. It comes first,
+  // as with reduced motion a clip is over as soon as it starts.
+  useEffect(() => {
+    mixer.addEventListener('finished', onDone);
+    return () => mixer.removeEventListener('finished', onDone);
+  }, [mixer, onDone]);
+
   useEffect(() => {
     if (!move) return;
     const action = actions[move.clip]!;
-    mixer.addEventListener('finished', onDone);
     actions[move.undoes]?.stop();
     action.reset().setLoop(LoopOnce, 1);
     // eslint-disable-next-line react-hooks/immutability -- three.js clips are set up by assignment
     action.clampWhenFinished = true;
     action.play();
     if (reducedMotion) mixer.update(action.getClip().duration);
-    return () => mixer.removeEventListener('finished', onDone);
-  }, [move, actions, mixer, reducedMotion, onDone]);
+  }, [move, actions, mixer, reducedMotion]);
 
   // Where the pointer is on the screen, or null for a finger, which can't hover. The canvas's own events
   // won't do, as they stop over the card's links.
@@ -259,7 +266,8 @@ export function Briefcase({
     const time = move ? actions[move.clip]!.time : 0;
     const out = reading ?? (state === 'card' || move?.clip === 'card_hide' ? 'card' : null);
     const lit = out === 'card' ? 'card' : out === 'about' ? 'tag' : out === 'skills' ? 'swatches' : 'folder';
-    if (out && state === out) dark = move ? MathUtils.smoothstep(time, DIM[lit][0], DIM[lit][1]) : 1;
+    if (move?.still) dark = 1;
+    else if (out && state === out) dark = move ? MathUtils.smoothstep(time, DIM[lit][0], DIM[lit][1]) : 1;
     else if (out) dark = 1 - MathUtils.smoothstep(time, BRIGHTEN[0], BRIGHTEN[1]);
 
     onMood({ dark, lit, hush: hush.current });
@@ -339,6 +347,8 @@ export function Briefcase({
   const resetsDone = useRef(0);
   // Where the camera was then, and what it looked at
   const home = useRef({ position: new Vector3(), target: new Vector3() });
+  // Where the folder that is coming out will be, and which way it will face
+  const landing = useRef<{ move: Move | null; at: Vector3; out: Vector3 }>({ move: null, at: new Vector3(), out: new Vector3() });
   useFrame(({ camera, size, invalidate }, sinceLast) => {
     const delta = Math.min(sinceLast, 0.05);
     const view = `${state} ${size.width}x${size.height}`;
@@ -357,6 +367,8 @@ export function Briefcase({
     }
     settled.current = move ? '' : view;
     onMoved(false);
+    // Between folders the camera waits for the next one
+    if (move?.still && state === 'open' && !reducedMotion) return;
     if (state === 'shut' || state === 'open' || state === 'card') {
       const shot = SHOTS[state];
       aim.fromArray(shot.target);
@@ -382,10 +394,28 @@ export function Briefcase({
     } else {
       // Square on to the folder, and in line with the middle of the case
       const page = scene.getObjectByName(`${state}_page_anchor`)!;
-      page.updateWorldMatrix(true, false);
       const distance = distanceFor(SPREAD, camera as PerspectiveCamera, aspect);
-      aim.setFromMatrixPosition(page.matrixWorld).setX(0);
-      goal.set(0, 0, 1).transformDirection(page.matrixWorld).multiplyScalar(distance);
+      const look = () => {
+        page.updateWorldMatrix(true, false);
+        aim.setFromMatrixPosition(page.matrixWorld).setX(0);
+        goal.set(0, 0, 1).transformDirection(page.matrixWorld);
+      };
+      if (move?.still) {
+        // Straight to where the folder will be, which is a little nearer or further than the last one
+        if (landing.current.move !== move) {
+          const action = actions[move.clip]!;
+          if (!action.isRunning()) return;
+          const { position } = parts[state].nudge;
+          const nudged = position.clone();
+          position.set(0, 0, 0);
+          atEnd(action, look);
+          landing.current = { move, at: aim.clone(), out: goal.clone() };
+          position.copy(nudged);
+        }
+        aim.copy(landing.current.at);
+        goal.copy(landing.current.out);
+      } else look();
+      goal.multiplyScalar(distance);
     }
     const { target } = controls.current;
     let amount = (move || resetting) && !reducedMotion ? 1 - Math.exp(-(move ? 4 : 7) * delta) : 1;
@@ -419,7 +449,8 @@ export function Briefcase({
           if (state === 'card' && isCard(e.object)) return; // it only answers to hovering
           const strip = state === 'skills' && !move ? swatchOf(e.object) : null;
           if (strip !== null && strip >= 0) return onSwatch(strip);
-          const pick = reading ? 'case' : under(e.object);
+          // With something out, even loose things put it back
+          const pick = under(e.object) ?? (reading ? 'case' : null);
           if (pick) onPick(pick);
         }}
         onPointerMove={(e: ThreeEvent<PointerEvent>) => {
@@ -457,6 +488,17 @@ export function Briefcase({
       />
     </>
   );
+}
+
+/** Does something with the scene as a clip will leave it, and goes back to where the clip was. */
+function atEnd(action: AnimationAction, look: () => void) {
+  const { time } = action;
+  const mixer = action.getMixer();
+  action.time = action.getClip().duration;
+  mixer.update(0);
+  look();
+  action.time = time;
+  mixer.update(0);
 }
 
 /** How many times further away the camera goes to fit the case on a narrow screen. */

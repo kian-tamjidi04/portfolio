@@ -1,6 +1,6 @@
 import { BoxGeometry, Color, Float32BufferAttribute, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, Vector3 } from 'three';
 import type { Material, Object3D } from 'three';
-import { embossTag } from './emboss';
+import { embossPouch, embossTag } from './emboss';
 import { coarsenGrain } from './leather';
 import { LETTERING, reletter } from './letters';
 import { printCard } from './monogram';
@@ -108,8 +108,10 @@ export function rig(model: Object3D) {
       ];
     }),
   ) as Record<Slot, Part>;
-  const embossed = embossTag(scene.getObjectByName('tag_flap')!);
-  parts.about.materials.push({ material: embossed, color: embossed.color.clone() });
+  const embossed = { about: embossTag(scene.getObjectByName('tag_flap')!), card: embossPouch(pockets.card) };
+  for (const slot of ['about', 'card'] as const) {
+    parts[slot].materials.push({ material: embossed[slot], color: embossed[slot].color.clone() });
+  }
   return { scene, parts, grip, lid, clasps, swatches: new Swatches(scene) };
 }
 

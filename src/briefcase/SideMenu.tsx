@@ -6,11 +6,14 @@ import type { Slot } from './rig';
 interface SideMenuProps {
   slots: Slot[];
   shown: boolean;
+  /** Whether it hangs along the top, clear of what is out, instead of down the right. */
+  across: boolean;
+  /** What is out. */
+  current: Slot | null;
   /** Whether it is coming in as the case opens, which it waits for. */
   opening: boolean;
-  /** The one to focus when the menu appears. */
+  /** The one to focus, once it has been put back. */
   focus: Slot | null;
-  busy: boolean;
   onHover: (slot: Slot | null) => void;
   onVisit: (slot: Slot) => void;
 }
@@ -19,8 +22,8 @@ interface SideMenuProps {
 const coverOf = (slot: Slot) =>
   slot === 'card' ? 'var(--gold)' : slot === 'about' ? 'var(--leather)' : folders[slot].cover;
 
-/** Shortcuts down the right of the screen, shaped like folder tabs, in the colours of what they bring out. */
-export function SideMenu({ slots, shown, opening, focus, busy, onHover, onVisit }: SideMenuProps) {
+/** Shortcuts down the right of the screen, or along the top while something is out, shaped like folder tabs, in the colours of what they bring out. */
+export function SideMenu({ slots, shown, across, current, opening, focus, onHover, onVisit }: SideMenuProps) {
   const menu = useRef<HTMLElement>(null);
   useEffect(() => {
     if (shown && focus) menu.current!.querySelector<HTMLElement>(`[data-slot=${focus}]`)!.focus();
@@ -29,7 +32,7 @@ export function SideMenu({ slots, shown, opening, focus, busy, onHover, onVisit 
   return (
     <nav
       ref={menu}
-      className={`side-menu${shown ? '' : ' is-hidden'}${opening ? ' is-opening' : ''}`}
+      className={`side-menu${shown ? '' : ' is-hidden'}${across ? ' is-across' : focus ? ' is-back' : ''}${opening ? ' is-opening' : ''}`}
       aria-label="Folders"
       inert={!shown}
     >
@@ -38,7 +41,7 @@ export function SideMenu({ slots, shown, opening, focus, busy, onHover, onVisit 
           key={slot}
           type="button"
           data-slot={slot}
-          aria-disabled={busy}
+          aria-current={slot === current || undefined}
           style={{ '--cover': coverOf(slot) } as CSSProperties}
           onClick={() => onVisit(slot)}
           onPointerEnter={() => onHover(slot)}

@@ -27,12 +27,9 @@ const LABELS = [
   { part: 'projects', text: 'Projects', size: 0.058 },
   { part: 'certifications', text: 'Certifications', size: 0.058 },
   { part: 'fan_cover', text: 'Skills', size: 0.17 },
-  { part: 'small_pockets', text: 'Contact Me', size: 0.052 },
 ];
 const PAPER = 'card_f7efdd';
 export const LETTERING = 'card_3b2115';
-/** The stitches around the label on the card's pocket. */
-const STITCHES = 'leather_b98a4e';
 /**
  * How far the new paper is in front of the old letters, and the new letters in front of that, in the part's own
  * units. What is under a label has the outlines of its old letters too, standing out about as far as they did.
@@ -46,7 +43,7 @@ export function reletter(scene: Object3D) {
   for (const { part, text, size } of LABELS) {
     const meshes: Record<string, Mesh<BufferGeometry, MeshStandardMaterial>> = {};
     scene.getObjectByName(part)!.traverse((o) => void (o instanceof Mesh && (meshes[o.material.name] = o)));
-    const { [PAPER]: paper, [LETTERING]: lettering, [STITCHES]: stitches } = meshes;
+    const { [PAPER]: paper, [LETTERING]: lettering } = meshes;
     paper.geometry.computeBoundingBox();
     lettering.geometry.computeBoundingBox();
     const { min, max } = paper.geometry.boundingBox!;
@@ -58,7 +55,6 @@ export function reletter(scene: Object3D) {
     // The old letters are cut out of the paper, so that is new as well
     const front = lettering.geometry.boundingBox!.min.y - LIFT.paper;
     paper.geometry = place(new ShapeGeometry(rounded(width, height, height * 0.1)), front);
-    if (stitches) stitches.geometry = stitches.geometry.clone().translate(0, front - min.y, 0);
     lettering.geometry = place(new PlaneGeometry(width, height), front - LIFT.letters);
     lettering.material = lettering.material.clone();
     // The alpha test keeps its shadow in the shape of the letters

@@ -43,6 +43,8 @@ export const name = hero.name;
 export const links = cardOf('social').links;
 
 export const subtitle = hero.subtitle;
+/** What goes under the name on the first screen. */
+export const role = hero.role;
 
 /** What the luggage tag says. The bio's last line is left out, as it points to a card on the live page. */
 export const aboutMe = { title: about.title, bio: about.bio.slice(0, -1), favourites: about.favourites };

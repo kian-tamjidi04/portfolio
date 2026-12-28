@@ -91,6 +91,8 @@ export interface HeroCard extends CardBase {
   type: 'hero';
   name: string;
   subtitle: string;
+  /** Shown under the name on the briefcase's first screen. */
+  role: string;
 }
 
 export interface CertificationsCard extends CardBase {
@@ -162,6 +164,7 @@ export const portfolioCards: PortfolioCard[] = [
     nonClickable: true,
     name: 'Kian Tamjidi',
     subtitle: 'Developer & Product Designer',
+    role: 'Designer and Developer',
   },
   {
     id: 'about',

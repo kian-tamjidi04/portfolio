@@ -5,7 +5,7 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { Canvas } from '@react-three/fiber';
 import { useReducedMotion } from 'framer-motion';
 import { NeutralToneMapping } from 'three';
-import { SECTIONS, folders, links, name } from '../briefcase/pages';
+import { SECTIONS, folders, links, name, role } from '../briefcase/pages';
 import type { Section } from '../briefcase/pages';
 import { Reflections } from '../briefcase/Reflections';
 import { CardHolder } from './CardHolder';
@@ -153,7 +153,10 @@ export function CardHolderPage() {
   return (
     <div ref={root} className="card-holder">
       <div className={`card-holder-front${section ? ' is-away' : ''}`} inert={!!section}>
-        <h1>{name}</h1>
+        <header className="card-holder-name">
+          <h1>{name}</h1>
+          <p>{role}</p>
+        </header>
         <div
           className="card-holder-stage"
           onPointerDown={onDown}

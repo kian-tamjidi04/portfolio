@@ -20,7 +20,7 @@ interface Spot {
 export type Surface = (across: number, down: number) => Spot;
 
 /** Where a point is on a face: across, down, and out. */
-const placeOn = ({ across, down, out }: Face, point: Vector3) => [point.dot(across), point.dot(down), point.dot(out)];
+export const placeOn = ({ across, down, out }: Face, point: Vector3) => [point.dot(across), point.dot(down), point.dot(out)];
 
 /** Whether a point on a face is within an area. */
 export const isWithin = ({ middle, half }: Area, across: number, down: number) =>

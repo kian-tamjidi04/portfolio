@@ -7,9 +7,9 @@ import type { Move, Pick, State } from './Briefcase';
 import { Lights } from './Lights';
 import { HUSH } from './mood';
 import type { Mood } from './mood';
-import { folders, name } from './pages';
+import { folders, name, role } from './pages';
 import { Reflections } from './Reflections';
-import { SLOTS } from './rig';
+import { SLOTS, isFolder } from './rig';
 import type { Slot } from './rig';
 import { SideMenu } from './SideMenu';
 import { SkillsPanel } from './SkillsPanel';
@@ -22,8 +22,8 @@ export function BriefcasePage() {
   const [move, setMove] = useState<Move | null>(null);
   // Whether the case is open, which About leaves as it is
   const [caseOpen, setCaseOpen] = useState(false);
-  // What to do once the current move is over: open or shut the case, or take something out
-  const [queue, setQueue] = useState<Step[]>([]);
+  // What to take out once everything in its way has moved: what is out goes back first, and the case opens
+  const [target, setTarget] = useState<Slot | null>(null);
   // What was last put back, whose place in the menu takes the focus again
   const [last, setLast] = useState<Slot | null>(null);
   const [hovered, setHovered] = useState<Slot | null>(null);
@@ -43,14 +43,14 @@ export function BriefcasePage() {
   }, []);
   const reducedMotion = useReducedMotion() ?? false;
 
-  const go = useCallback((to: State, clip: string, undoes: string) => {
+  const go = useCallback((to: State, clip: string, undoes: string, still = false) => {
     setState(to);
-    setMove({ clip, undoes });
+    setMove({ clip, undoes, still });
     setHovered(null);
     setPeeking(false);
   }, []);
   const begin = useCallback(
-    (step: Step) => {
+    (step: Step, still = false) => {
       if (step === 'shut' || step === 'open') {
         setLast(null);
         setCaseOpen(step === 'open');
@@ -59,39 +59,56 @@ export function BriefcasePage() {
       } else if (step === 'card') go('card', 'card_show', 'card_hide');
       else {
         if (step === 'skills') setSwatch(0);
-        go(step, `${step}_open`, `${step}_return`);
+        go(step, `${step}_open`, `${step}_return`, still);
       }
     },
     [go],
   );
+  /** Puts back what is out, to make way for something else if there is a next. */
+  const putBack = useCallback(
+    (next: Slot | null) => {
+      if (state === 'shut' || state === 'open') return;
+      setLast(state);
+      if (state === 'card') go('open', 'card_hide', 'card_show');
+      else go(caseOpen ? 'open' : 'shut', `${state}_return`, `${state}_open`, isFolder(state) && isFolder(next));
+    },
+    [state, caseOpen, go],
+  );
+  /** Takes the next step towards having something out. */
+  const head = useCallback(
+    (to: Slot, still = false) => {
+      const arriving = state === 'open' || (state === 'shut' && to === 'about');
+      setTarget(arriving ? null : to);
+      if (arriving) begin(to, still && isFolder(to));
+      else if (state === 'shut') begin('open');
+      else putBack(to);
+    },
+    [state, begin, putBack],
+  );
   const done = useCallback(() => {
-    const [next, ...rest] = queue;
     setMove(null);
-    setQueue(rest);
-    if (next) begin(next);
-  }, [queue, begin]);
+    if (target) head(target, move?.still);
+  }, [target, move, head]);
 
   const pick = (what: Pick) => {
     if (move) return; // clicks are ignored while something is moving
-    if (state === 'shut') begin(what === 'about' ? 'about' : 'open');
-    else if (state !== 'open') {
-      // Any click puts back what is out
-      setLast(state);
-      if (state === 'card') go('open', 'card_hide', 'card_show');
-      else go(caseOpen ? 'open' : 'shut', `${state}_return`, `${state}_open`);
-    } else begin(what === 'case' ? 'shut' : what);
+    if (what === state) putBack(null);
+    else if (what !== 'case') head(what);
+    else if (state === 'shut') begin('open');
+    else if (state === 'open') begin('shut');
+    else putBack(null);
   };
-  /** Takes something out from the menu, putting the card back first. */
+  /** The menu answers at any time. While something is moving, what was chosen comes next. */
   const visit = (slot: Slot) => {
-    if (move) return;
-    if (state === 'open') return begin(slot);
-    pick('case');
-    if (state !== slot) setQueue([slot]);
+    if (move) setTarget(slot === state ? null : slot);
+    else pick(slot);
   };
 
   const out = state === 'shut' || state === 'open' || state === 'card' ? null : state;
   // With something out, the only way on is to put it back
   const atCase = state === 'shut' || state === 'open';
+  /** Whether what was out is making way for something else. */
+  const switching = target !== null;
   const reading = out ?? (last && last !== 'card' && move?.clip === `${last}_return` ? last : null);
 
   useEffect(() => {
@@ -113,9 +130,12 @@ export function BriefcasePage() {
   }, [state, move, last]);
 
   return (
-    <div className={`briefcase${out ? ' briefcase-dark' : state === 'card' ? ' briefcase-dark briefcase-card' : ''}`}>
+    <div className={`briefcase${out || move?.still ? ' briefcase-dark' : state === 'card' ? ' briefcase-dark briefcase-card' : ''}`}>
       <div ref={backdrop} className="briefcase-backdrop" />
-      <h1>{name}</h1>
+      <header className="briefcase-name">
+        <h1>{name}</h1>
+        <p>{role}</p>
+      </header>
       <main className="briefcase-stage">
         <Canvas
           frameloop={move ? 'always' : 'demand'}
@@ -183,15 +203,16 @@ export function BriefcasePage() {
           )}
           <SideMenu
             slots={SLOTS}
-            shown={caseOpen && !out}
+            shown={caseOpen || !atCase || switching}
+            across={!caseOpen || !atCase || switching}
+            current={atCase ? null : state}
             opening={move?.clip === 'open_case'}
-            focus={last}
-            busy={move !== null}
+            focus={state === 'open' && !switching ? last : null}
             onHover={setHovered}
             onVisit={visit}
           />
           {/* Not between putting one thing back and taking out the next */}
-          {atCase && queue.length === 0 && (
+          {atCase && !switching && (
             <div className="briefcase-buttons">
               {moved && (
                 <button
