@@ -1,28 +1,25 @@
 import { useEffect, useImperativeHandle, useLayoutEffect, useRef } from 'react';
 import type { MouseEvent, PointerEvent, Ref, RefObject } from 'react';
+import type { DeckHandle } from './deckMotion';
 import type { Item } from './items';
+import { CHANGE, RESIST, SLOP, TIME, TURN, calm, css, near } from './turn';
 
-/** Pixels a finger moves before it is a slide and not a tap. */
-const SLOP = 7;
-/** Pixels sideways that change the item, and up or down that open or close the menu. */
-const CHANGE = 60;
+/** Pixels up or down that open or close the menu. */
 const OPEN = 50;
 /** Pixels over which one dot gives way to the next, and one name or group of skills to another. */
 const HANDOVER = 170;
 /** How far the page moves for each pixel of the finger. */
 const PAGE = 1.6;
-/** How much still gives past the first and last names, and past the top of the menu. */
-const RESIST = { names: 0.25, menu: 0.15 };
-/** Milliseconds to change item or spring back, which is --turn in the stylesheet, and for the menu. */
-const TIME = { turn: 600, menu: 320 };
-/** For the menu. */
-const EASE = 'cubic-bezier(.2, .8, .2, 1)';
-/** To change item. A tap goes slow, fast, slow, and a swipe carries on from a finger that has it moving. */
-const TURN = { tap: 'cubic-bezier(.6, 0, .2, 1)', swipe: 'cubic-bezier(.25, .5, .2, 1)' };
+/** The menu's milliseconds and easing, and how much it still gives past its top. */
+const MENU = { time: 320, ease: 'cubic-bezier(.2, .8, .2, 1)', resist: 0.15 };
 
 export interface DockHandle {
   /** Goes to an item, closing the menu if it is open. */
   pick: (to: number) => void;
+  /** Draws the names and dots part of the way between two items, for a deck. `give` is a pull past the end. */
+  paint: (from: number, to: number, share: number, give?: number, sliding?: boolean) => void;
+  /** Sets the arrows off for the item that a deck is on its way to. */
+  aim: (to: number, swiped: boolean) => void;
 }
 
 interface DockProps {
@@ -33,6 +30,8 @@ interface DockProps {
   open: boolean;
   /** Holds the pages, or the groups of skills, that move with the dock. */
   scroller: RefObject<HTMLElement | null>;
+  /** Moves the items itself, in place of the pages. */
+  deck?: RefObject<DeckHandle | null>;
   onTurn: (to: number) => void;
   onOpen: (open: boolean) => void;
   onClose: () => void;
@@ -48,7 +47,6 @@ interface Finger {
 }
 
 const clamp = (value: number, most: number) => Math.max(-most, Math.min(most, value));
-const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const pagesIn = (scroller: HTMLElement) => [...scroller.querySelectorAll<HTMLElement>('[data-item]')];
 
 /** Leaves the pages to the stylesheet, which shows only the current one. */
@@ -85,21 +83,18 @@ function line(strip: HTMLElement, at: number, x = 0, time = 0) {
   strip.style.transform = `translateX(calc(${-at} * var(--name) + ${x}px))`;
 }
 
-/** Sets how near each item is to being the current one, from 0 to 1, for the stylesheet to draw. */
-function near(elements: Iterable<Element>, at: number, to = at, share = 0) {
-  [...elements].forEach((element, i) => {
-    const value = i === at ? 1 - share : i === to ? share : 0;
-    (element as HTMLElement).style.setProperty('--near', String(value));
-  });
+/** Has each arrow fade as the end that it leads to comes near. */
+function arrows(dots: HTMLElement, at: number, to = at, share = 0) {
+  const { style } = dots.parentElement!;
+  const nearness = (i: number) => String(i === to ? (to === at ? 1 : share) : i === at ? 1 - share : 0);
+  style.setProperty('--at-first', nearness(0));
+  style.setProperty('--at-last', nearness(dots.children.length - 1));
 }
 
-/** Draws the dots, and has each arrow fade as the end that it leads to comes near. */
+/** Draws the dots, and the arrows in step with them. */
 function mark(dots: HTMLElement, at: number, to = at, share = 0) {
   near(dots.children, at, to, share);
-  const [first, last] = [dots.firstElementChild, dots.lastElementChild] as HTMLElement[];
-  const { style } = dots.parentElement!;
-  style.setProperty('--at-first', first.style.getPropertyValue('--near'));
-  style.setProperty('--at-last', last.style.getPropertyValue('--near'));
+  arrows(dots, at, to, share);
 }
 
 /** Puts everything in its place for an item, which starts at its top. */
@@ -113,7 +108,7 @@ function arrive(scroller: HTMLElement, strip: HTMLElement, dots: HTMLElement, at
 }
 
 /** The sheet of metal at the bottom of a page: slide it across to change item, and up for the menu, which its grip puts away. */
-export function Dock({ ref, label, items, at, open, scroller, onTurn, onOpen, onClose }: DockProps) {
+export function Dock({ ref, label, items, at, open, scroller, deck, onTurn, onOpen, onClose }: DockProps) {
   const nav = useRef<HTMLElement>(null);
   const dim = useRef<HTMLButtonElement>(null);
   const menu = useRef<HTMLDivElement>(null);
@@ -140,28 +135,30 @@ export function Dock({ ref, label, items, at, open, scroller, onTurn, onOpen, on
 
   /** Whatever moves next sets off as if from a finger, or from a tap. */
   const pace = (swiped: boolean) =>
-    nav.current!.parentElement!.style.setProperty('--turn-ease', swiped ? TURN.swipe : TURN.tap);
+    nav.current!.parentElement!.style.setProperty('--turn-ease', css(swiped ? TURN.swipe : TURN.tap));
 
   // Once an item has arrived, as a layout effect so that it never shows out of place
   useLayoutEffect(() => {
+    // A deck may have been taken on again already, and puts things in their place itself
+    if (deck?.current?.moving()) return;
     arrive(scroller.current!, strip.current!, dots.current!, at);
-  }, [at, scroller]);
+  }, [at, scroller, deck]);
 
   useEffect(() => () => clearTimeout(timer.current), []);
 
   /** Sets the menu's height, and dims the page in step. */
   const lift = (height: number, soft = false) => {
-    const time = soft && !calm() ? TIME.menu : 0;
+    const time = soft && !calm() ? MENU.time : 0;
     const [m, d, g] = [menu.current!.style, dim.current!.style, grip.current!.style];
     const share = Math.min(1, height / sheet.current!.offsetHeight);
-    m.transition = `height ${time}ms ${EASE}, visibility 0s ${height > 0 ? 0 : time}ms`;
+    m.transition = `height ${time}ms ${MENU.ease}, visibility 0s ${height > 0 ? 0 : time}ms`;
     m.height = `${height}px`;
     // Not 'visible', which would show the menu through a page that is hidden behind its card
     m.visibility = height > 0 ? 'inherit' : 'hidden';
-    d.transition = `opacity ${time}ms ${EASE}`;
+    d.transition = `opacity ${time}ms ${MENU.ease}`;
     d.opacity = String(share);
     d.pointerEvents = height > 10 ? 'auto' : 'none';
-    g.transition = `transform ${time}ms ${EASE}`;
+    g.transition = `transform ${time}ms ${MENU.ease}`;
     g.setProperty('--up', String(share));
   };
 
@@ -196,11 +193,27 @@ export function Dock({ ref, label, items, at, open, scroller, onTurn, onOpen, on
   };
 
   const pick = (to: number) => {
+    if (deck) {
+      if (open) show(false);
+      deck.current!.go(to);
+      return;
+    }
     if (land.current || to < 0 || to >= items.length) return;
     if (open) show(false);
     if (to !== at) turn(to);
   };
-  useImperativeHandle(ref, () => ({ pick }));
+  const paint: DockHandle['paint'] = (from, to, share, give = 0, sliding = false) => {
+    nav.current!.parentElement!.toggleAttribute('data-sliding', sliding);
+    near(dots.current!.children, from, to, share);
+    near(strip.current!.children, from, to, share);
+    line(strip.current!, from + (to - from) * share, give);
+  };
+  const aim = (to: number, swiped: boolean) => {
+    pace(swiped);
+    arrows(dots.current!, to);
+    nav.current!.parentElement!.removeAttribute('data-sliding');
+  };
+  useImperativeHandle(ref, () => ({ pick, paint, aim }));
 
   // Before the page's own Escape, which closes the card
   useEffect(() => {
@@ -217,7 +230,8 @@ export function Dock({ ref, label, items, at, open, scroller, onTurn, onOpen, on
   // The menu's height changes with the screen's, and a list too long for it scrolls
   useEffect(() => {
     const watch = new ResizeObserver(() => {
-      const { style, scrollHeight, clientHeight } = list.current!;
+      if (!list.current) return; // the page has just closed
+      const { style, scrollHeight, clientHeight } = list.current;
       style.touchAction = scrollHeight > clientHeight + 1 ? 'pan-y' : 'none';
       if (open && !finger.current) menu.current!.style.height = `${sheet.current!.offsetHeight}px`;
     });
@@ -229,6 +243,7 @@ export function Dock({ ref, label, items, at, open, scroller, onTurn, onOpen, on
     if (e.button || finger.current) return;
     dragged.current = false;
     land.current?.();
+    deck?.current?.settle();
     // With the menu up, only the strip above the list drags it. This goes by where the finger
     // is, as a browser can take a touch just above a button to be on it.
     if (open && e.clientY > list.current!.getBoundingClientRect().top) return;
@@ -247,7 +262,11 @@ export function Dock({ ref, label, items, at, open, scroller, onTurn, onOpen, on
     }
     if (from.way === 'up') {
       const [height, full] = [from.height - y, sheet.current!.offsetHeight];
-      lift(height > full ? full + (height - full) * RESIST.menu : Math.max(0, height));
+      lift(height > full ? full + (height - full) * MENU.resist : Math.max(0, height));
+      return;
+    }
+    if (deck) {
+      deck.current!.drag(x);
       return;
     }
     clearTimeout(timer.current); // it may still be springing back
@@ -258,7 +277,7 @@ export function Dock({ ref, label, items, at, open, scroller, onTurn, onOpen, on
       follow(scroller.current!, at, to, clamp(x * PAGE, width));
       draw(to, Math.min(1, Math.abs(x) / HANDOVER), true);
     } else {
-      line(strip.current!, at, x * RESIST.names);
+      line(strip.current!, at, x * RESIST);
       follow(scroller.current!, at, at, 0);
       draw(at, 0, true);
     }
@@ -279,6 +298,10 @@ export function Dock({ ref, label, items, at, open, scroller, onTurn, onOpen, on
       const wasOpen = from.height > 10;
       const moved = !cancelled && (wasOpen ? y > OPEN : y < -OPEN);
       show(wasOpen !== moved);
+      return;
+    }
+    if (deck) {
+      deck.current!.drop(x, cancelled);
       return;
     }
     const to = at + (x < 0 ? 1 : -1);

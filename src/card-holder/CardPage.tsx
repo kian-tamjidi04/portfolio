@@ -2,11 +2,14 @@ import { useEffect, useRef, useState } from 'react';
 import type { CSSProperties, Ref } from 'react';
 import { folders } from '../briefcase/pages';
 import type { Section } from '../briefcase/pages';
+import { Deck } from './Deck';
+import type { DeckHandle } from './deckMotion';
 import { Dock } from './Dock';
 import type { DockHandle } from './Dock';
 import { ITEMS, LOOKS } from './items';
-import type { Item } from './items';
+import type { Item, Part } from './items';
 import { METALS } from './metal';
+import { Points } from './Points';
 
 interface CardPageProps {
   ref: Ref<HTMLElement>;
@@ -21,10 +24,12 @@ export function CardPage({ ref, section, ready, onClose }: CardPageProps) {
   const scroller = useRef<HTMLDivElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const dock = useRef<DockHandle>(null);
+  const deck = useRef<DeckHandle>(null);
   const [at, setAt] = useState(0);
   const [open, setOpen] = useState(false);
   const { tab } = folders[section];
   const items = ITEMS[section];
+  const dealt = items.every(hasParts);
   const { accent, sheen, dark, phrases } = LOOKS[section];
   const { colour, etch, finish } = METALS[section];
 
@@ -35,7 +40,7 @@ export function CardPage({ ref, section, ready, onClose }: CardPageProps) {
   return (
     <main
       ref={ref}
-      className={`card-page is-${finish}${dark ? ' is-dark' : ''}${ready ? ' is-ready' : ''}`}
+      className={`card-page is-${finish}${dark ? ' is-dark' : ''}${dealt ? ' has-deck' : ''}${ready ? ' is-ready' : ''}`}
       style={{ '--accent': accent, '--metal': colour, '--on-metal': etch, '--sheen': sheen } as CSSProperties}
     >
       <header inert={open}>
@@ -58,7 +63,18 @@ export function CardPage({ ref, section, ready, onClose }: CardPageProps) {
         inert={open}
       >
         <div className="card-page-items">
-          {section === 'skills' ? (
+          {dealt ? (
+            <Deck
+              ref={deck}
+              label={tab}
+              items={items}
+              at={at}
+              phrases={phrases}
+              scroller={scroller}
+              dock={dock}
+              onTurn={setAt}
+            />
+          ) : section === 'skills' ? (
             <Skills groups={items} onPick={(i) => dock.current!.pick(i)} />
           ) : (
             items.map((item, i) => (
@@ -76,6 +92,7 @@ export function CardPage({ ref, section, ready, onClose }: CardPageProps) {
         at={at}
         open={open}
         scroller={scroller}
+        deck={dealt ? deck : undefined}
         onTurn={setAt}
         onOpen={setOpen}
         onClose={onClose}
@@ -84,8 +101,10 @@ export function CardPage({ ref, section, ready, onClose }: CardPageProps) {
   );
 }
 
+const hasParts = (item: Item): item is Item & { parts: Part[] } => !!item.parts;
+
 function Entry({ item, phrases }: { item: Item; phrases: string[] }) {
-  const { title, under, picture, points, facts, more, foot, links } = item;
+  const { title, under, picture, points, facts } = item;
   const details = facts && (
     <dl>
       {facts.map(({ label, value }) => (
@@ -110,38 +129,8 @@ function Entry({ item, phrases }: { item: Item; phrases: string[] }) {
       )}
       {points.length > 0 && <Points points={points} phrases={phrases} />}
       {!picture && details}
-      {more && (
-        <>
-          <h4>{more.title}</h4>
-          <Points points={more.points} phrases={phrases} />
-        </>
-      )}
-      {foot && <p className="card-page-note">{foot}</p>}
-      {links?.map((link) => (
-        <a key={link.href} href={link.href} target="_blank" rel="noreferrer">
-          {link.label}
-        </a>
-      ))}
     </>
   );
-}
-
-function Points({ points, phrases }: { points: string[]; phrases: string[] }) {
-  return (
-    <ul>
-      {points.map((point) => (
-        <li key={point}>{emphasise(point, phrases)}</li>
-      ))}
-    </ul>
-  );
-}
-
-/** The text unchanged, with its key phrases in bold. */
-function emphasise(text: string, phrases: string[]) {
-  if (!phrases.length) return text;
-  const any = phrases.map((phrase) => phrase.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|');
-  // Splitting on a group keeps what it matched, as every second part
-  return text.split(new RegExp(`(${any})`)).map((part, i) => (i % 2 ? <strong key={i}>{part}</strong> : part));
 }
 
 /** Every skill at once, running on from group to group. The dock brings one group into focus. */

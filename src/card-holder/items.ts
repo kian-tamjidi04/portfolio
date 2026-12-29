@@ -1,7 +1,8 @@
 import portrait from '../briefcase/portrait.webp';
-import { aboutMe, folders, name, skills, subtitle } from '../briefcase/pages';
-import type { Page, Section } from '../briefcase/pages';
+import { aboutMe, name, skills, subtitle } from '../briefcase/pages';
+import type { Section } from '../briefcase/pages';
 import { portfolioCards } from '../content';
+import type { ExternalLink } from '../content';
 
 /*
  * What each card holds on a phone, one item to a screen. The text all comes from src/content.ts. Only
@@ -20,29 +21,35 @@ export interface Item {
   points: string[];
   /** Labelled facts, after the text. */
   facts?: { label: string; value: string }[];
-  more?: { title: string; points: string[] };
-  foot?: string;
-  links?: { label: string; href: string }[];
+  /** What a metal card has to say, one part at a time. An item with these is dealt as a card. */
+  parts?: Part[];
+}
+
+/** One side of the switch under a card. */
+export interface Part {
+  name: string;
+  /** A muted line above the text. */
+  note?: string;
+  points: string[];
+  /** For names and not sentences, which sit closer together. */
+  brief?: boolean;
+  links?: ExternalLink[];
 }
 
 const about = portfolioCards.find((card) => card.type === 'about')!;
 const projects = portfolioCards.find((card) => card.type === 'projects')!;
 
-const itemOf = (page: Page, name: string, detail?: string): Item => ({
-  name,
-  detail,
-  title: page.title,
-  under: page.place,
-  points: page.points,
-  more: page.more,
-  foot: page.foot,
-  links: page.links,
-});
+const experience = portfolioCards.find((card) => card.type === 'experience')!;
+const education = portfolioCards.find((card) => card.type === 'education')!;
+const certifications = portfolioCards.find((card) => card.type === 'certifications')!;
 
-/** Every page of a folder, called by its company, school or issuer, and dated. */
-const dated = (section: Section) =>
-  folders[section].groups.flatMap(({ heading, pages }) =>
-    pages.map((page) => itemOf(page, heading ?? page.title, page.when)),
+const list = (name: string, points: string[]): Part => ({ name, points, brief: true });
+
+/** The skills that matter most to an item, without the softer ones. */
+const skillsIn = (all: { name: string; primary?: boolean }[]) =>
+  list(
+    'Skills',
+    all.filter((skill) => skill.primary).map((skill) => skill.name),
   );
 
 /** The projects shown on a phone, in order, by their id in content.ts. */
@@ -66,16 +73,56 @@ export const ITEMS: Record<Section, Item[]> = {
     { name: aboutMe.title, title: aboutMe.title, points: aboutMe.bio },
     { name: 'Hobbies', title: 'Hobbies', points: about.hobbies, facts: aboutMe.favourites },
   ],
-  experience: dated('experience'),
-  education: dated('education'),
+  experience: experience.roles.map((r) => ({
+    name: r.company,
+    detail: r.dates,
+    title: r.role,
+    points: [],
+    parts: [
+      {
+        name: 'Overview',
+        note: [r.division, r.groupSubtitle].filter(Boolean).join(', '),
+        points: r.impact,
+      },
+      skillsIn(r.skills),
+    ],
+  })),
+  education: education.entries.map((e) => ({
+    name: e.institution,
+    detail: e.dates,
+    title: e.degree,
+    points: [],
+    parts: [{ name: 'Overview', points: e.details }, list(e.modulesLabel ?? 'Modules', e.modules)],
+  })),
   projects: CHOSEN.map(([id, called]) => {
-    // The folder's pages are in the same order as the projects
-    const page = folders.projects.groups[0].pages[projects.items.findIndex((item) => item.id === id)];
-    return itemOf(page, called, page.place);
+    const p = projects.items.find((item) => item.id === id)!;
+    return {
+      name: called,
+      detail: p.grade && `Grade Achieved: ${p.grade}`,
+      title: p.title,
+      points: [],
+      parts: [
+        { name: 'Overview', points: p.summary, links: p.links },
+        { name: 'Challenges', points: p.challenges ?? [] },
+        skillsIn(p.stack),
+      ],
+    };
   }),
   // These share a single page, so only their names and words are used
   skills: skills.categories.map(({ label, items }) => ({ name: label, title: label, points: items })),
-  certifications: dated('certifications'),
+  certifications: certifications.certs.map((c) => ({
+    name: c.issuer,
+    detail: c.date,
+    title: c.name,
+    points: [],
+    parts: [
+      {
+        name: 'Description',
+        points: [c.takeaway],
+        links: c.href ? [{ label: 'View certificate', href: c.href }] : undefined,
+      },
+    ],
+  })),
 };
 
 interface Look {

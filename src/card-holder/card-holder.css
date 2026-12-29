@@ -192,6 +192,13 @@ body:has(.card-page.is-ready > .card-page-scroller[inert]) {
      buttons all keep to it, and on a phone it is less than nothing, so their own margins apply. */
   --column: 40rem;
   --spare: calc(50% - var(--column) / 2);
+  /* The section's metal, and what is marked, lit and cut into it */
+  --face: var(--sheen);
+  --grip: rgb(0 0 0 / 0.32);
+  --lit: rgb(255 255 255 / 0.42);
+  --rim: rgb(255 255 255 / 0.6);
+  --engraved: 0 1px 0 rgb(255 255 255 / 0.65);
+  --shade: rgb(38 22 12 / 0.2);
   position: absolute;
   inset: 0;
   z-index: 5;
@@ -201,6 +208,25 @@ body:has(.card-page.is-ready > .card-page-scroller[inert]) {
   background: var(--paper);
   cursor: auto;
   will-change: transform;
+}
+
+.card-page.is-brushed {
+  --face:
+    repeating-linear-gradient(
+      1deg,
+      rgb(255 255 255 / 0.05) 0 1px,
+      rgb(0 0 0 / 0.02) 1px 2px,
+      transparent 2px 4px
+    ),
+    var(--sheen);
+}
+
+.card-page.is-dark {
+  --grip: rgb(255 255 255 / 0.42);
+  --lit: rgb(0 0 0 / 0.28);
+  --rim: rgb(255 255 255 / 0.22);
+  --engraved: 0 -1px 0 rgb(0 0 0 / 0.55), 0 1px 0 rgb(255 255 255 / 0.1);
+  --shade: rgb(38 22 12 / 0.4);
 }
 
 /* Lets the dock's metal out below, once the page is open in full */
@@ -231,7 +257,7 @@ body:has(.card-page.is-ready > .card-page-scroller[inert]) {
   background: var(--paper);
 }
 
-.card-page :is(h2, h3, h4, p, ul, dl, dd) {
+.card-page :is(h2, h3, p, ul, dl, dd) {
   margin: 0;
 }
 
@@ -242,20 +268,11 @@ body:has(.card-page.is-ready > .card-page-scroller[inert]) {
   outline: none;
 }
 
-.card-page :is(h3, h4) {
-  font-weight: var(--weight-regular);
-  line-height: 1.25;
-}
-
 .card-page h3 {
   font-size: var(--text-xl);
+  font-weight: var(--weight-regular);
+  line-height: 1.25;
   text-wrap: balance;
-}
-
-.card-page h4 {
-  margin-top: 0.75rem;
-  font-size: var(--text-lg);
-  line-height: 1.35;
 }
 
 /* The secondary buttons, close and the dock's arrows: Return to wallet's shape, in outline */
@@ -290,14 +307,16 @@ body:has(.card-page.is-ready > .card-page-scroller[inert]) {
 }
 
 .card-page article,
-.card-page-skills {
+.card-page-skills,
+.deck {
   padding: 0.25rem max(1.5rem, env(safe-area-inset-right), var(--spare)) 4rem
     max(1.5rem, env(safe-area-inset-left), var(--spare));
 }
 
 /* One goes before the next comes, so that they are both faint as they pass */
 .card-page article,
-.dock-strip > span {
+.dock-strip > span,
+.deck-names > span {
   --handover: calc(1.5 * var(--near) - 0.5);
 }
 
@@ -316,7 +335,7 @@ body:has(.card-page.is-ready > .card-page-scroller[inert]) {
   display: flex;
 }
 
-.card-page article ul {
+.card-page :is(article, .deck-panel) ul {
   display: flex;
   flex-direction: column;
   gap: 1rem;
@@ -324,7 +343,7 @@ body:has(.card-page.is-ready > .card-page-scroller[inert]) {
   list-style: none;
 }
 
-.card-page article strong {
+.card-page :is(article, .deck-panel) strong {
   color: var(--accent);
   font-weight: var(--weight-bold);
 }
@@ -379,14 +398,226 @@ body:has(.card-page.is-ready > .card-page-scroller[inert]) {
   margin-top: 0.375rem;
 }
 
-.card-page article > a {
-  display: flex;
+.deck-link {
+  display: inline-flex;
   align-items: center;
-  align-self: flex-start;
   min-height: 2.75rem;
   color: var(--accent);
   font-weight: var(--weight-bold);
   text-underline-offset: 0.25rem;
+}
+
+/* ─── The deck: metal cards, a switch, and the words of one part ─── */
+.deck {
+  /* How far under the card there is any sign of the next one, which waits just past it */
+  --below: 2.5rem;
+  padding-block: 0.5rem 3rem;
+}
+
+/* The cards share one place, so that they are all as tall as the tallest and cover each other */
+.deck-cards {
+  position: relative;
+  display: grid;
+  grid-auto-rows: minmax(12.25rem, auto);
+  clip-path: inset(-2rem -1.5rem calc(-1 * var(--below)));
+  color: var(--on-metal);
+  cursor: grab;
+  text-shadow: var(--engraved);
+  touch-action: pan-y;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+/* With no switch for the next card to come out from behind, it comes up out of the paper */
+.deck-cards.is-bare {
+  clip-path: inset(-2rem -1.5rem -1.75rem);
+}
+
+.deck-cards.is-bare::after {
+  content: '';
+  position: absolute;
+  inset: calc(100% - 0.375rem) -1.5rem -1.75rem;
+  z-index: 3;
+  background: linear-gradient(transparent, var(--paper) 85%);
+  opacity: var(--sill, 0);
+  pointer-events: none;
+}
+
+/* deckMotion.ts moves these, and sets how much there is of each shadow and of the lettering */
+.deck-card {
+  position: relative;
+  grid-area: 1 / 1;
+  display: grid;
+  min-width: 0;
+  border-radius: 0.875rem;
+  background: var(--face);
+  box-shadow:
+    0 1px 2px rgb(60 34 14 / 0.25),
+    0 14px 26px -12px rgb(60 34 14 / 0.45),
+    inset 0 1px 0 var(--rim);
+  transform-origin: 50% 0;
+  visibility: hidden;
+}
+
+.deck-card[data-on] {
+  visibility: inherit;
+}
+
+/* The shadow that its top edge throws on the card behind */
+.deck-card::before {
+  content: '';
+  position: absolute;
+  inset: -1.875rem 0.375rem auto;
+  height: 2rem;
+  background: linear-gradient(0deg, rgb(30 14 5 / 0.34), rgb(30 14 5 / 0.12) 40%, rgb(30 14 5 / 0));
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 16% 84%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 16% 84%, transparent);
+  opacity: var(--lip, 0);
+}
+
+/* The shade that it falls into behind another */
+.deck-card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--shade);
+  opacity: var(--dim, 0);
+}
+
+.deck-letters {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 1rem;
+  min-width: 0;
+  padding: 1.125rem 1.125rem 1.25rem;
+  opacity: var(--letters, 1);
+}
+
+.deck-letters p {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  column-gap: 0.5rem;
+  font-size: var(--text-sm);
+  line-height: 1.5;
+  white-space: nowrap;
+}
+
+.deck-letters h3 {
+  font-weight: var(--weight-bold);
+  line-height: 1.2;
+}
+
+/* Over the cards, which come out from behind it */
+.deck-switch {
+  --inset: 0.25rem;
+  position: relative;
+  z-index: 1;
+  display: flex;
+  height: 3.25rem;
+  margin-top: 1.5rem;
+  padding: var(--inset);
+  border: 1px solid var(--accent);
+  border-radius: 0.875rem;
+  background: var(--paper);
+  color: var(--accent);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-bold);
+}
+
+.deck-switch :is(button, .deck-on-metal > span) {
+  position: relative;
+  display: grid;
+  flex: 1 1 0;
+  place-items: center;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0.625rem;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.deck-thumb {
+  position: absolute;
+  inset: var(--inset) auto var(--inset) var(--inset);
+  width: calc((100% - 2 * var(--inset)) / var(--parts));
+  border-radius: 0.625rem;
+  background: var(--face);
+  box-shadow: inset 0 1px 0 var(--rim);
+  transform: translateX(calc(100% * var(--spot, 0)));
+}
+
+.deck-on-metal {
+  position: absolute;
+  inset: var(--inset);
+  display: flex;
+  clip-path: inset(
+    0 calc(100% - 100% * (var(--spot, 0) + 1) / var(--parts)) 0 calc(100% * var(--spot, 0) / var(--parts))
+  );
+  color: var(--on-metal);
+  pointer-events: none;
+}
+
+.deck-names {
+  display: grid;
+}
+
+.deck-names > span {
+  grid-area: 1 / 1;
+  opacity: var(--handover);
+  text-align: center;
+}
+
+.deck-stage {
+  position: relative;
+  margin-top: 1.25rem;
+  touch-action: pan-y;
+}
+
+.is-bare + .deck-stage {
+  margin-top: 1.5rem;
+}
+
+.deck-panel {
+  position: absolute;
+  inset: 0 0 auto;
+  display: none;
+}
+
+.deck-panel[data-on] {
+  position: relative;
+  display: flow-root;
+}
+
+.card-page .deck-panel.is-brief ul {
+  gap: 0.5rem;
+}
+
+.card-page .deck-panel .card-page-note {
+  margin-bottom: 0.75rem;
+}
+
+.deck-link {
+  margin-top: 0.5rem;
+}
+
+.deck-button {
+  gap: 0.625rem;
+  margin-top: 1.5rem;
+  font-size: var(--text-sm);
+  text-decoration: none;
+}
+
+.deck-button svg {
+  width: 1rem;
 }
 
 /* ─── Skills, which blur away from the dock's group ────────── */
@@ -425,9 +656,6 @@ body:has(.card-page.is-ready > .card-page-scroller[inert]) {
 }
 
 .dock {
-  --grip: rgb(0 0 0 / 0.32);
-  --lit: rgb(255 255 255 / 0.42);
-  --rim: rgb(255 255 255 / 0.6);
   position: absolute;
   inset: auto 0 0;
   z-index: 4;
@@ -447,27 +675,10 @@ body:has(.card-page.is-ready > .card-page-scroller[inert]) {
   inset: 0 0 -12rem;
   z-index: -1;
   border-radius: inherit;
-  background: var(--sheen);
+  background: var(--face);
   box-shadow:
     0 -8px 24px rgb(60 34 14 / 0.2),
     inset 0 1px 0 var(--rim);
-}
-
-.is-brushed .dock::before {
-  background:
-    repeating-linear-gradient(
-      1deg,
-      rgb(255 255 255 / 0.05) 0 1px,
-      rgb(0 0 0 / 0.02) 1px 2px,
-      transparent 2px 4px
-    ),
-    var(--sheen);
-}
-
-.is-dark .dock {
-  --grip: rgb(255 255 255 / 0.42);
-  --lit: rgb(0 0 0 / 0.28);
-  --rim: rgb(255 255 255 / 0.22);
 }
 
 .dock button {
@@ -555,17 +766,24 @@ body:has(.card-page.is-ready > .card-page-scroller[inert]) {
 }
 
 /* Hugs its label, with the same padding as the briefcase's main button */
-.dock .dock-return {
-  flex: none;
-  align-self: center;
+.dock .dock-return,
+.deck-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   height: 3.25rem;
-  margin-top: 0.75rem;
   padding: 0 1.6rem;
   border-radius: 0.875rem;
   background: var(--on-metal);
   color: var(--metal);
   cursor: pointer;
   font-weight: var(--weight-bold);
+}
+
+.dock .dock-return {
+  flex: none;
+  align-self: center;
+  margin-top: 0.75rem;
 }
 
 .dock-bar {
@@ -636,8 +854,9 @@ body:has(.card-page.is-ready > .card-page-scroller[inert]) {
     opacity var(--turn);
 }
 
-/* Under a finger, these keep up with it */
-[data-sliding] :is(.dock-dots span, .dock-strip > span, .card-page-skills li) {
+/* Under a finger, these keep up with it, and a deck draws every step itself */
+[data-sliding] :is(.dock-dots span, .dock-strip > span, .card-page-skills li),
+.has-deck :is(.dock-dots span, .dock-strip > span) {
   transition: none;
 }
 
@@ -662,6 +881,11 @@ body:has(.card-page.is-ready > .card-page-scroller[inert]) {
 
   .card-page .dock-bar > button:not(.dock-title) {
     margin-inline: -0.5rem;
+  }
+
+  /* Three names to a switch */
+  .deck-switch {
+    letter-spacing: -0.03em;
   }
 }
 
@@ -693,6 +917,10 @@ body:has(.card-page.is-ready > .card-page-scroller[inert]) {
 
   .dock-dots {
     margin-top: 0.125rem;
+  }
+
+  .deck-cards {
+    grid-auto-rows: minmax(7rem, auto);
   }
 
   .dock-sheet {
