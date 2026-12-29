@@ -79,10 +79,10 @@ function follow(scroller: HTMLElement, at: number, to: number, x: number, time =
   });
 }
 
-/** Moves the row of names. A name is as wide as in the stylesheet. */
+/** Moves the row of names. The stylesheet has the width of a name. */
 function line(strip: HTMLElement, at: number, x = 0, time = 0) {
   strip.style.transition = time ? `transform ${time}ms var(--turn-ease)` : 'none';
-  strip.style.transform = `translateX(calc(${-at} * 15rem + ${x}px))`;
+  strip.style.transform = `translateX(calc(${-at} * var(--name) + ${x}px))`;
 }
 
 /** Sets how near each item is to being the current one, from 0 to 1, for the stylesheet to draw. */
@@ -106,7 +106,7 @@ function mark(dots: HTMLElement, at: number, to = at, share = 0) {
 function arrive(scroller: HTMLElement, strip: HTMLElement, dots: HTMLElement, at: number) {
   rest(scroller);
   scroller.scrollTop = 0;
-  strip.style.transform = `translateX(calc(${-at} * 15rem + 0px))`;
+  strip.style.transform = `translateX(calc(${-at} * var(--name) + 0px))`;
   mark(dots, at);
   near(strip.children, at);
   near(scroller.querySelectorAll('[data-group]'), at);
@@ -306,6 +306,7 @@ export function Dock({ ref, label, items, at, open, scroller, onTurn, onOpen, on
         ref={dim}
         type="button"
         className="dock-dim"
+        inert={!open}
         tabIndex={-1}
         aria-label="Close the menu"
         onClick={() => show(false)}

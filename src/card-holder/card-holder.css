@@ -26,6 +26,12 @@ body:has(.card-page.is-ready > .card-page-scroller[inert]) {
 
 /* Not fixed, as Safari would take the bars' colour from it, and then never change it */
 .card-holder {
+  /* Each step of the type scale in fonts.css, 2px larger for a phone */
+  --text-sm: 1rem;
+  --text-md: 1.125rem;
+  --text-lg: 1.375rem;
+  --text-xl: 1.875rem;
+  --text-display: clamp(2.375rem, 1.625rem + 2.5vw, 3.875rem);
   /* From the name to the top of the screen, and from the links to its bottom and sides. */
   --edge: 0.75rem;
   position: absolute;
@@ -157,6 +163,20 @@ body:has(.card-page.is-ready > .card-page-scroller[inert]) {
   outline-offset: 2px;
 }
 
+/* On the page around it, as the articles would cover its own, and inside the screen's edges */
+.card-holder .card-page-scroller:focus-visible {
+  outline: none;
+}
+
+.card-page:has(> .card-page-scroller:focus-visible)::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  border: 3px solid var(--ink);
+  pointer-events: none;
+}
+
 /* ─── A card as a page ─────────────────────────────────────── */
 .card-page {
   /* From one item to the next. Dock.tsx has the same time, and picks the easing. */
@@ -166,6 +186,12 @@ body:has(.card-page.is-ready > .card-page-scroller[inert]) {
   --dock-rise: 1.625rem;
   /* The dock's room under its dots, clear of the home bar */
   --dock-end: max(1.5rem, calc(0.625rem + env(safe-area-inset-bottom)));
+  /* The room for each name in the dock, which Dock.tsx also moves them by */
+  --name: 16rem;
+  /* The widest that the text gets, and the room then left on each side. The heading, the text and the
+     buttons all keep to it, and on a phone it is less than nothing, so their own margins apply. */
+  --column: 40rem;
+  --spare: calc(50% - var(--column) / 2);
   position: absolute;
   inset: 0;
   z-index: 5;
@@ -186,7 +212,7 @@ body:has(.card-page.is-ready > .card-page-scroller[inert]) {
 .card-page-scroller {
   flex: 1 1 0;
   min-height: 0;
-  margin-bottom: calc(var(--dock-top) + 2.25rem + var(--dock-end));
+  margin-bottom: calc(var(--dock-top) + 2.5rem + var(--dock-end));
   overflow: hidden auto;
   overscroll-behavior: contain;
   font-size: var(--text-md);
@@ -200,8 +226,8 @@ body:has(.card-page.is-ready > .card-page-scroller[inert]) {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: calc(0.8125rem + env(safe-area-inset-top)) max(var(--edge), env(safe-area-inset-right)) 0.125rem
-    max(1.5rem, env(safe-area-inset-left));
+  padding: calc(0.8125rem + env(safe-area-inset-top)) max(var(--edge), env(safe-area-inset-right), var(--spare))
+    0.125rem max(1.5rem, env(safe-area-inset-left), var(--spare));
   background: var(--paper);
 }
 
@@ -265,8 +291,8 @@ body:has(.card-page.is-ready > .card-page-scroller[inert]) {
 
 .card-page article,
 .card-page-skills {
-  padding: 0.25rem max(1.5rem, env(safe-area-inset-right), calc(50% - 20rem)) 4rem
-    max(1.5rem, env(safe-area-inset-left), calc(50% - 20rem));
+  padding: 0.25rem max(1.5rem, env(safe-area-inset-right), var(--spare)) 4rem
+    max(1.5rem, env(safe-area-inset-left), var(--spare));
 }
 
 /* One goes before the next comes, so that they are both faint as they pass */
@@ -303,19 +329,36 @@ body:has(.card-page.is-ready > .card-page-scroller[inert]) {
   font-weight: var(--weight-bold);
 }
 
-.card-page article img {
-  width: 100%;
-  max-width: 24rem;
+/* The facts go beside the picture where both fit, and under it on a phone */
+.card-page-portrait {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 1.25rem 1.5rem;
+}
+
+.card-page-portrait img {
+  flex: 3 1 13rem;
+  min-width: 0;
   aspect-ratio: 342 / 300;
   border-radius: 0.875rem;
   object-fit: cover;
   object-position: 50% 12%;
 }
 
+/* Two to a row where there is room */
 .card-page dl {
   display: flex;
-  flex-direction: column;
-  gap: 0.875rem;
+  flex-wrap: wrap;
+  gap: 0.875rem 1.5rem;
+}
+
+.card-page dl > div {
+  flex: 1 1 14rem;
+}
+
+.card-page-portrait dl {
+  flex: 2 1 11rem;
 }
 
 .card-page ul + dl {
@@ -423,7 +466,7 @@ body:has(.card-page.is-ready > .card-page-scroller[inert]) {
 
 .is-dark .dock {
   --grip: rgb(255 255 255 / 0.42);
-  --lit: rgb(255 255 255 / 0.14);
+  --lit: rgb(0 0 0 / 0.28);
   --rim: rgb(255 255 255 / 0.22);
 }
 
@@ -483,8 +526,9 @@ body:has(.card-page.is-ready > .card-page-scroller[inert]) {
 .dock-sheet {
   display: flex;
   flex-direction: column;
-  max-width: 40rem;
-  max-height: calc(100dvh - var(--dock-top) - 6.625rem - var(--dock-end) - env(safe-area-inset-top));
+  /* With its padding, so that the list is as wide as the column */
+  max-width: calc(var(--column) + 2rem);
+  max-height: calc(100dvh - var(--dock-top) - 6.875rem - var(--dock-end) - env(safe-area-inset-top));
   margin-inline: auto;
   padding: var(--dock-rise) 1rem 0.875rem;
 }
@@ -526,7 +570,7 @@ body:has(.card-page.is-ready > .card-page-scroller[inert]) {
 
 .dock-bar {
   position: relative;
-  height: 3rem;
+  height: 3.25rem;
   overflow: hidden;
 }
 
@@ -540,7 +584,7 @@ body:has(.card-page.is-ready > .card-page-scroller[inert]) {
 /* Dock.tsx moves this by the width of a name */
 .dock-strip {
   position: absolute;
-  inset: 0 auto 0 calc(50% - 7.5rem);
+  inset: 0 auto 0 calc(50% - var(--name) / 2);
   display: flex;
 }
 
@@ -548,7 +592,7 @@ body:has(.card-page.is-ready > .card-page-scroller[inert]) {
   display: grid;
   flex: none;
   align-content: center;
-  width: 15rem;
+  width: var(--name);
   opacity: var(--handover);
   text-align: center;
   transition: --near var(--turn);
@@ -557,15 +601,15 @@ body:has(.card-page.is-ready > .card-page-scroller[inert]) {
 
 .dock-bar > button:not(.dock-title) {
   position: absolute;
-  top: 0.125rem;
-  left: var(--edge);
+  top: 0.25rem;
+  left: max(var(--edge), var(--spare));
   /* Fades in step with the page as it slides, and not once it has arrived */
   opacity: calc(1 - 0.7 * var(--at-first, 0));
   transition: opacity var(--turn);
 }
 
 .dock-bar > button:last-child:not(.dock-title) {
-  right: var(--edge);
+  right: max(var(--edge), var(--spare));
   left: auto;
   opacity: calc(1 - 0.7 * var(--at-last, 0));
 }
@@ -610,6 +654,17 @@ body:has(.card-page.is-ready > .card-page-scroller[inert]) {
   }
 }
 
+/* The smallest phones, where the longest names only just fit */
+@media (max-width: 340px) {
+  .dock-strip strong {
+    font-size: var(--text-sm);
+  }
+
+  .card-page .dock-bar > button:not(.dock-title) {
+    margin-inline: -0.5rem;
+  }
+}
+
 /* The heights here are allowed for in flight.ts */
 @media (max-height: 500px) {
   .card-holder h1 {
@@ -633,7 +688,7 @@ body:has(.card-page.is-ready > .card-page-scroller[inert]) {
   }
 
   .card-page-scroller {
-    margin-bottom: calc(var(--dock-top) + 1.875rem + var(--dock-end));
+    margin-bottom: calc(var(--dock-top) + 2.125rem + var(--dock-end));
   }
 
   .dock-dots {
@@ -641,7 +696,7 @@ body:has(.card-page.is-ready > .card-page-scroller[inert]) {
   }
 
   .dock-sheet {
-    max-height: calc(100dvh - var(--dock-top) - 4.375rem - var(--dock-end) - env(safe-area-inset-top));
+    max-height: calc(100dvh - var(--dock-top) - 4.625rem - var(--dock-end) - env(safe-area-inset-top));
     padding-bottom: 0.375rem;
   }
 

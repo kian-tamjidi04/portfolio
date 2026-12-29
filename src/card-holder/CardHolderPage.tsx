@@ -109,6 +109,16 @@ export function CardHolderPage() {
     };
   }, []);
 
+  // The browser's title names the open card, and goes back to the page's own without one
+  useEffect(() => {
+    if (!section) return;
+    const { title } = document;
+    document.title = `${folders[section].tab} – ${name}`;
+    return () => {
+      document.title = title;
+    };
+  }, [section]);
+
   // The focus goes back to the button of the card that was open
   const last = useRef(section);
   useEffect(() => {

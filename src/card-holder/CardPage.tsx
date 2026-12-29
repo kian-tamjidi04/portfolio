@@ -48,7 +48,15 @@ export function CardPage({ ref, section, ready, onClose }: CardPageProps) {
           </svg>
         </button>
       </header>
-      <div ref={scroller} className="card-page-scroller" inert={open}>
+      {/* Takes the focus so that the arrow keys scroll it, which not every browser allows by itself */}
+      <div
+        ref={scroller}
+        className="card-page-scroller"
+        role="region"
+        aria-label={`${tab} details`}
+        tabIndex={0}
+        inert={open}
+      >
         <div className="card-page-items">
           {section === 'skills' ? (
             <Skills groups={items} onPick={(i) => dock.current!.pick(i)} />
@@ -78,24 +86,30 @@ export function CardPage({ ref, section, ready, onClose }: CardPageProps) {
 
 function Entry({ item, phrases }: { item: Item; phrases: string[] }) {
   const { title, under, picture, points, facts, more, foot, links } = item;
+  const details = facts && (
+    <dl>
+      {facts.map(({ label, value }) => (
+        <div key={label}>
+          <dt className="card-page-note">{label}</dt>
+          <dd>{value}</dd>
+        </div>
+      ))}
+    </dl>
+  );
   return (
     <>
       <div>
         <h3>{title}</h3>
         {under && <p className="card-page-note">{under}</p>}
       </div>
-      {picture && <img src={picture.src} alt={picture.alt} />}
-      {points.length > 0 && <Points points={points} phrases={phrases} />}
-      {facts && (
-        <dl>
-          {facts.map(({ label, value }) => (
-            <div key={label}>
-              <dt className="card-page-note">{label}</dt>
-              <dd>{value}</dd>
-            </div>
-          ))}
-        </dl>
+      {picture && (
+        <div className="card-page-portrait">
+          <img src={picture.src} alt={picture.alt} />
+          {details}
+        </div>
       )}
+      {points.length > 0 && <Points points={points} phrases={phrases} />}
+      {!picture && details}
       {more && (
         <>
           <h4>{more.title}</h4>

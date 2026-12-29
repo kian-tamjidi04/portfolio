@@ -25,8 +25,8 @@ function room(width: number, height: number) {
   if (measured.key === key) return measured;
   const name = document.querySelector('.card-holder-name')!.getBoundingClientRect();
   const links = document.querySelector('.card-holder-links')!.getBoundingClientRect();
-  // The hint is 24 tall. It and the holder have the same gaps as in card-holder.css.
-  const hint = height <= 500 ? 4 + 24 + 4 : 12 + 24 + 12;
+  // The hint is 27 tall. It and the holder have the same gaps as in card-holder.css.
+  const hint = height <= 500 ? 4 + 27 + 4 : 12 + 27 + 12;
   measured = { key, edge: name.top, top: name.bottom + 12, bottom: height - links.top + hint };
   return measured;
 }
