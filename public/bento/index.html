@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <!-- Google Analytics 4 -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-FLV94GJLR2"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag() { dataLayer.push(arguments); }
+    gtag('js', new Date());
+    gtag('config', 'G-FLV94GJLR2');
+  </script>
+
+  <meta charset="UTF-8" />
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kian's Portfolio</title>
+  <meta
+    name="description"
+    content="Kian Tamjidi — Computer Science student, software engineer, and aspiring product designer. Experience, projects, and skills."
+  />
+  <meta property="og:title" content="Kian Tamjidi — Portfolio" />
+  <meta
+    property="og:description"
+    content="Computer Science student, software engineer, and aspiring product designer."
+  />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://kian-tamjidi04.github.io/portfolio/" />
+  <!-- og:image intentionally omitted: no raster export of the portrait exists yet.
+       public/Pic.svg (2.3MB SVG) is unsuitable — most crawlers need a PNG/JPG. -->
+  <meta name="twitter:card" content="summary" />
+  <meta name="twitter:title" content="Kian Tamjidi — Portfolio" />
+  <meta
+    name="twitter:description"
+    content="Computer Science student, software engineer, and aspiring product designer."
+  />
+  <!-- Font preload intentionally omitted: Vite content-hashes font URLs on
+       build, so a static href here would 404 against the deployed docs/
+       build. font-display: swap (index.css) covers the cold-cache case. -->
+
+  <!-- Added to the frozen build: kept out of search results, and given the time machine -->
+  <meta name="robots" content="noindex" />
+  <script src="/portfolio/time-machine.js"></script>
+  <style>
+    /* The tiles keep their icons top right and their words bottom left, so this corner is free */
+    time-machine::part(open) {
+      top: auto;
+      bottom: max(0.75rem, env(safe-area-inset-bottom));
+    }
+    /* Out of the way of an open card */
+    body:has([role="dialog"]) time-machine { visibility: hidden; }
+  </style>
+  <script type="module" crossorigin src="/portfolio/bento/assets/index-hj56x_ph.js"></script>
+  <link rel="stylesheet" crossorigin href="/portfolio/bento/assets/index-B_7P3qrb.css">
+</head>
+
+<body>
+  <div id="root"></div>
+</body>
+
+</html>

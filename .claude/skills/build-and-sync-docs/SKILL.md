@@ -7,7 +7,7 @@ description: >
   committed, code changes never actually go live even after merging, and the GitHub
   Pages pipeline can end up out of sync with main. Use this skill whenever: opening,
   creating, or preparing a pull request in this repo; finishing a task that touched
-  src/, content.ts, index.css, public/, or any other source file; or the user asks to
+  src/, content.ts, index.html, public/, or any other source file; or the user asks to
   "ship", "deploy", "publish", or "push" a change. Also use it any time you're about
   to commit changes and docs/ hasn't been refreshed since the last source edit — check
   even if the user didn't explicitly mention building or deploying, since forgetting

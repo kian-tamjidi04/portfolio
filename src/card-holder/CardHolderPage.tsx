@@ -8,6 +8,7 @@ import { NeutralToneMapping } from 'three';
 import { Loading } from '../briefcase/Loading';
 import { SECTIONS, folders, links, name, role } from '../briefcase/pages';
 import type { Section } from '../briefcase/pages';
+import { trackTileClick } from '../lib/tileAnalytics';
 import { Reflections } from '../briefcase/Reflections';
 import { CardHolder } from './CardHolder';
 import type { CardHolderHandle } from './CardHolder';
@@ -108,6 +109,10 @@ export function CardHolderPage() {
       window.removeEventListener('pointerdown', note, true);
     };
   }, []);
+
+  useEffect(() => {
+    if (section) trackTileClick(section);
+  }, [section]);
 
   // The browser's title names the open card, and goes back to the page's own without one
   useEffect(() => {

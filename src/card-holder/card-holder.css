@@ -873,6 +873,30 @@ body:has(.card-page.is-ready > .card-page-scroller[inert]) {
 }
 
 /* The heights here are allowed for in flight.ts */
+/* Where the name would run under the time machine's button, it moves to the left. In em, to follow the text size. */
+@media (max-width: 21.5em) {
+  .card-holder-name {
+    padding-left: var(--edge);
+    text-align: left;
+  }
+
+  .card-holder h1 {
+    font-size: var(--text-xl);
+  }
+}
+
+/* No room for the icons as well as the words, which would make the page wider than the screen */
+@media (max-width: 18em) {
+  .card-holder-links :is(img, svg) {
+    display: none;
+  }
+
+  .card-holder-links a {
+    min-width: 0;
+    font-size: var(--text-sm);
+  }
+}
+
 @media (max-height: 500px) {
   .card-holder h1 {
     font-size: var(--text-xl);

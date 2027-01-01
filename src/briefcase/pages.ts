@@ -2,7 +2,7 @@ import { portfolioCards } from '../content';
 import type { CardType, ExternalLink, PortfolioCard } from '../content';
 
 /*
- * Lays the live site's text (src/content.ts) out as folder pages. No copy is written here, apart
+ * Lays the site's text (src/content.ts) out as folder pages. No copy is written here, apart
  * from the heading over the favourites.
  */
 
@@ -53,7 +53,7 @@ export const role = hero.role;
 /** What the luggage tag says. */
 export const tag = about.tag;
 
-/** What the phone's About card says. The bio's last line is left out, as it points to a card on the live page. */
+/** What the phone's About card says. The bio's last line is left out, as it points to a card on the bento. */
 export const aboutMe = { title: about.title, bio: about.bio.slice(0, -1), favourites: about.favourites };
 
 /** Puts neighbouring items with the same heading together. */

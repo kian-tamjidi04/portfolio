@@ -40,106 +40,62 @@ Never delete or move the `v1.0.0` tag.
 
 ## Architecture
 
-A single-viewport React 19 + Vite bento grid. Every tile flips in 3D into a modal.
-Content is fully separated from presentation:
+React 19 + Vite, with three.js through React Three Fiber. Content is separated from presentation.
 
-- **`src/content.ts`** — all site copy and data as typed exports. The single
-  `portfolioCards: PortfolioCard[]` array is the source of truth for the page.
-  `PortfolioCard` is a discriminated union on `type`
-  (`hero | about | social | experience | education | certifications | skills | projects | vision`),
-  each variant carrying its own payload (`ExperienceRole[]`, `CertItem[]`,
-  `ProjectPreviewItem[]`, `EducationEntry[]`, `SkillCategory[]`, …). Content edits
-  belong here, never in components. Prose fields (`impact`, `details`, `summary`,
-  `challenges`) are authored as `string[]` — one array entry per bullet.
-- **`src/App.tsx`** (~100 lines) — grid shell only: maps `portfolioCards` to tiles and
-  owns the two pieces of flip state. All rendering lives in `src/components/`.
-- **`src/motion.ts`** — the whole motion system: easings, durations, and the
-  framer-motion `variants` objects. Don't inline transitions in components; add them here.
-- **`src/index.css`** — all styling (~1300 lines), single light theme, fully tokenized
-  (`--space-*`, `--radius-*`, `--text-*`, `--dur-*`, `--ease-*`). No CSS modules or
-  utility framework beyond Bootstrap's stylesheet, imported in `main.tsx` *before*
-  `index.css` so this file wins specificity ties without needing `!important`.
-- **`DESIGN_SYSTEM.md`** — canonical description of the design system as built (tokens,
-  type scale, spacing, motion, component recipes), plus a resolution log (§11) of every
-  past inconsistency and how it was resolved or deliberately left alone. Read §7 before
-  touching motion and §8 before touching layout.
+- **`src/content.ts`** — all site copy and data as typed exports, in one `portfolioCards: PortfolioCard[]`
+  array. Content edits belong here, never in components. Its shape still follows the bento it was written
+  for, so some fields are no longer shown. Prose fields are `string[]`, one entry per bullet.
+- **`src/briefcase/pages.ts`** lays that text out as the briefcase's folders, and
+  **`src/card-holder/items.ts`** as the phone's cards. `items.ts` picks projects by id and bolds phrases
+  word for word, so check both after rewording or removing content.
+- **`src/briefcase/App.tsx`** picks the briefcase or, on a narrow screen, the card holder
+  (`src/card-holder/`). Each is its own download.
+- **`src/briefcase/Fallback.tsx`** sends visitors to the bento (`bento/?from=no-3d`) when 3D can't be
+  shown: no WebGL, or a download that failed.
+- Styles are in `briefcase.css`, `contactCard.css` and `card-holder.css`. No utility framework.
 
-### Component layout
+## Versions and the time machine
 
-```
-src/components/
-  CardInner.tsx          front face of a tile — shared by grid and flip card
-  FlipCard.tsx           the flying/rotating wrapper + modal chrome (dialog semantics,
-                         focus trap, focus restore)
-  ModalBody.tsx          switch on card.type → one section component
-  AccordionSection.tsx   \
-  DotListSection.tsx      | shared building blocks used by several sections
-  InteractiveList.tsx     | renders a string[] as bullets — no runtime splitting
-  TagList.tsx            /
-  sections/              one file per card type (About, Certifications, Education,
-                         Experience, Projects, Skills, Social, Vision)
-src/lib/modalRect.ts             per-type modal sizing/centring
-src/lib/groupExperienceRoles.ts  collapses consecutive roles at one company
-src/lib/tileAnalytics.ts         GA4 labels per tile
-src/utils/analytics.ts           trackEvent() wrapper (no-ops when gtag is blocked)
-```
+Each past version of the site stays visitable from the "time machine", a corner button that opens a
+stack of screenshots. Only the current version is ever edited.
 
-Adding a card type means: extend `CardType` and the `PortfolioCard` union in
-`content.ts`, add a `sections/` component, and handle it in `ModalBody`. That switch is
-exhaustive over the union, so a missing case is a type error.
+| Address | What | Source |
+|---|---|---|
+| `/portfolio/` | The 3D briefcase (phones: the card holder) | `src/`, `index.html` |
+| `/portfolio/bento/` | The 2026 bento grid, frozen at tag `v1.1.0-bento` | `public/bento/` (build output, don't edit) |
 
-### The card → modal interaction
+- `public/time-machine.js` is plain JavaScript with a shadow root, loaded by every version. Its `STOPS`
+  list is the only list of versions. The bento styles it from outside through `::part(open)`.
+- The time machine's button hides whenever something is out, through `body:has(...)` rules in
+  `briefcase.css`. Anything new that covers the screen needs adding there.
+- `public/bento/index.html` was edited by hand after the build: `noindex`, the time machine script, and
+  where its button sits.
+- `vite.config.ts` has a small dev-server plugin so that `/portfolio/bento/` resolves as it does on
+  GitHub Pages. Without it, a visitor without 3D is redirected forever in `npm run dev`.
 
-`App` renders each card as a `<button>` (or a `<div>` when `nonClickable`, as with
-`hero`, which is also the page's only `<h1>`). Clicking captures the button's
-`getBoundingClientRect()` into `flipState.fromRect`; `FlipCard` animates a
-fixed-position wrapper from that rect to a centered modal rect while rotating an inner
-`preserve-3d` element 0°→180°. The front face reuses `CardInner` (identical to the grid
-tile, so the two match mid-flight); the back face renders header chrome plus
-`ModalBody`, with `role="dialog"`, a focus trap, and focus restored to the originating
-tile on close.
+### Freezing the current version when a new one replaces it
 
-Worth knowing before changing `FlipCard`:
-
-- Modal height is **measured**, not fixed — it hugs its content via the last child's
-  `offsetTop + offsetHeight + paddingBottom` (`scrollHeight` ignores the body's bottom
-  padding). A `ResizeObserver` on header and body re-measures when accordions or hover
-  reveals change size, and `getModalSizing().fillsHeight` opts a type out (only
-  `projects`, whose split view scrolls internally).
-- `closedCardId` + `AnimatePresence.onExitComplete` keep the origin tile hidden until
-  the reverse flip finishes, so the card never appears in two places at once.
-- Escape closes; so does clicking the scrim.
-- `src/lib/modalRect.ts` holds per-type bounds (`projects` and `about` get wider); all
-  widths are capped to the grid's own max-width so no modal exceeds the grid it flew
-  out of.
-- The whole app is wrapped in `<MotionConfig reducedMotion="user">` (`main.tsx`), so
-  every framer-motion animation — including the flip — respects
-  `prefers-reduced-motion` automatically.
-
-### Layout
-
-`.portfolio-grid` is a 12-column CSS grid. Each card's position comes from a
-`place-${card.id}` class derived in `App.tsx` (`content.ts` doesn't carry a separate
-placement field — it was always identical to the id), with the `grid-column` /
-`grid-row` rules living in `index.css` (comment diagramming the intended rows).
-Responsive overrides re-declare these `place-*` rules at the `900px`, `560px`, and
-`380px` breakpoints — adding or moving a card means touching the base rules *and*
-those breakpoint blocks. The about-layout and skills-grid rules use **container
-queries** (`@container portfolio-modal`) instead, since they respond to modal width,
-not viewport width.
+1. Tag what is live on `main` (see `tag-milestone`).
+2. In a temporary `git worktree` of that tag, install and run `npm run build -- --base=/portfolio/<name>/`.
+3. Copy that `dist/` to `public/<name>/`, without the older frozen folders or `time-machine*` inside it.
+4. In its `index.html`, add `noindex` and `<script src="/portfolio/time-machine.js"></script>`, and remove
+   any time machine script or analytics redirect that no longer applies.
+5. Add the stop to `time-machine.js` with its two screenshots in `public/time-machine/`: `<name>.jpg`
+   (1000 wide, 16:10) and `<name>-phone.jpg` (480 wide, 3:4, the top of a 390 px screen). Add `public/<name>` to the ignores in `eslint.config.js` and the plugin in `vite.config.ts`.
 
 ### Other notes
 
 - Google Analytics 4 loads from `index.html`; use `trackEvent()` from
-  `src/utils/analytics.ts`. Tile clicks go through `trackTileClick()`, whose
-  `TILE_METADATA` labels (`src/lib/tileAnalytics.ts`) are deliberately decoupled from
-  visible copy so analytics dimensions survive wording changes.
+  `src/utils/analytics.ts`. Events: `tile_click` (a section came out), `link_click` (any link off the site,
+  noted in `briefcase/App.tsx`), `car_launch` and `time_travel`. Sections go through `trackTileClick()`,
+  whose `TILE_METADATA` labels (`src/lib/tileAnalytics.ts`) are decoupled from visible copy and match the
+  bento's, so the two can be compared.
 - Icons: Font Awesome React components for glyphs; brand/company SVGs live in `public/`
   and are referenced by relative URL from `content.ts` (`'./github.svg'`), then mirrored
   into `docs/` by the build copy.
 - Fonts: one family, Plus Jakarta Sans, as a single variable `.woff2` in `src/assets/fonts/`.
-  `src/fonts.css` declares it along with the only type tokens on the site, shared by the live
-  page, the briefcase and the card holder: five sizes (`--text-sm/md/lg/xl/display`) and two
+  `src/fonts.css` declares it along with the only type tokens on the site, shared by the
+  briefcase and the card holder: five sizes (`--text-sm/md/lg/xl/display`) and two
   weights (`--weight-regular/bold`). Don't add literal `font-size`s. `.card-holder` (the phone version) redeclares
   the five sizes 2px larger, so its smallest text is 16px. `.folder` sets
   `--type-zoom` because its pages are drawn smaller than they are laid out.

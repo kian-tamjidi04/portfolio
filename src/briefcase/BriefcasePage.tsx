@@ -4,6 +4,8 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { Canvas } from '@react-three/fiber';
 import { useReducedMotion } from 'framer-motion';
 import { NeutralToneMapping } from 'three';
+import { trackTileClick } from '../lib/tileAnalytics';
+import { trackEvent } from '../utils/analytics';
 import { Briefcase } from './Briefcase';
 import type { Move, Pick, State } from './Briefcase';
 import { Lights } from './Lights';
@@ -110,6 +112,7 @@ export function BriefcasePage() {
 
   const launch = () => {
     if (stunt || move || state !== 'open') return;
+    trackEvent('car_launch');
     setStunt(true);
     setHovered(null);
     // Takes the view to where the whole jump can be seen from
@@ -154,6 +157,11 @@ export function BriefcasePage() {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   });
+
+  // A section counts as opened each time it comes out, and the business card as the social links
+  useEffect(() => {
+    if (state !== 'shut' && state !== 'open') trackTileClick(state === 'card' ? 'social' : state);
+  }, [state]);
 
   // Back to where the keyboard was, once the tag is on the shut case again
   const tagButton = useRef<HTMLButtonElement>(null);

@@ -1,8 +1,8 @@
 import { Component } from 'react';
 import type { ReactNode } from 'react';
 
-/** The bento grid, which needs no 3D. */
-const FLAT_SITE = import.meta.env.BASE_URL;
+/** The earlier bento grid, which needs no 3D. The query tells the time machine and analytics why someone is there. */
+const FLAT_SITE = `${import.meta.env.BASE_URL}bento/?from=no-3d`;
 
 /** Goes straight to the bento grid if the 3D page can't be shown: no WebGL, or a download that failed. */
 export class Fallback extends Component<{ children: ReactNode }, { failed: boolean }> {

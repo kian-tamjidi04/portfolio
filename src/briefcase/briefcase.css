@@ -1,5 +1,16 @@
 @import '../fonts.css';
 
+/* The time machine (public/time-machine.js) shows only at rest, not over anything that is out */
+time-machine {
+  transition: opacity 0.3s ease, visibility 0.3s;
+}
+
+body:has(.briefcase-dark, .side-menu.is-locked, .side-menu.is-across:not(.is-hidden), .card-holder-front.is-away)
+  time-machine {
+  visibility: hidden;
+  opacity: 0;
+}
+
 /* Tokens from the folder designs' handoff */
 :root {
   --lining: #dcc8a4;

@@ -13,8 +13,8 @@
 
   <meta charset="UTF-8" />
   <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Kian's Portfolio</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Kian Tamjidi – Portfolio</title>
   <meta
     name="description"
     content="Kian Tamjidi — Computer Science student, software engineer, and aspiring product designer. Experience, projects, and skills."
@@ -26,28 +26,27 @@
   />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://kian-tamjidi04.github.io/portfolio/" />
-  <!-- og:image intentionally omitted: no raster export of the portrait exists yet.
-       public/Pic.svg (2.3MB SVG) is unsuitable — most crawlers need a PNG/JPG. -->
+  <!-- og:image intentionally omitted: there is no PNG or JPG of a suitable size yet. -->
   <meta name="twitter:card" content="summary" />
   <meta name="twitter:title" content="Kian Tamjidi — Portfolio" />
   <meta
     name="twitter:description"
     content="Computer Science student, software engineer, and aspiring product designer."
   />
-  <!-- Font preload intentionally omitted: Vite content-hashes font URLs on
-       build, so a static href here would 404 against the deployed docs/
-       build. font-display: swap (index.css) covers the cold-cache case. -->
-  <script type="module" crossorigin src="/portfolio/assets/index-By6Y9YFl.js"></script>
-  <link rel="modulepreload" crossorigin href="/portfolio/assets/jsx-runtime-CIntbPji.js">
-  <link rel="modulepreload" crossorigin href="/portfolio/assets/modulepreload-polyfill-Cf3xff8G.js">
-  <link rel="modulepreload" crossorigin href="/portfolio/assets/free-solid-svg-icons-BD5sA7Ib.js">
-  <link rel="modulepreload" crossorigin href="/portfolio/assets/single-value-BRnJpC6n.js">
-  <link rel="modulepreload" crossorigin href="/portfolio/assets/client-Br97y9MO.js">
-  <link rel="stylesheet" crossorigin href="/portfolio/assets/index-Bwa_2B_t.css">
+  <!-- Not deferred, so that its view transition rule is there before the page is first drawn -->
+  <script src="/portfolio/time-machine.js"></script>
+  <script type="module" crossorigin src="/portfolio/assets/index-BBnzAkm7.js"></script>
+  <link rel="modulepreload" crossorigin href="/portfolio/assets/Loading-SLfDg4yI.js">
+  <link rel="stylesheet" crossorigin href="/portfolio/assets/index-tuaN08mW.css">
 </head>
 
 <body>
-  <div id="root"></div>
+  <noscript>
+    <style>#root { display: none; }</style>
+    <p class="briefcase-loading">This portfolio needs JavaScript.</p>
+  </noscript>
+  <!-- React replaces this with Loading.tsx, which looks the same -->
+  <div id="root"><p class="briefcase-loading">Loading...</p></div>
 </body>
 
 </html>
