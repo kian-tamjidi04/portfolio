@@ -3,17 +3,18 @@ import type { ComponentRef } from 'react';
 import { OrbitControls, useAnimations, useGLTF } from '@react-three/drei';
 import { useFrame, useThree } from '@react-three/fiber';
 import type { ThreeEvent } from '@react-three/fiber';
-import { Box3, Euler, LoopOnce, MathUtils, Matrix4, Quaternion, Raycaster, Spherical, Vector2, Vector3 } from 'three';
-import type { AnimationAction, AnimationClip, Camera, Object3D, PerspectiveCamera } from 'three';
+import { Box3, Euler, LoopOnce, MathUtils, Matrix4, Mesh, Quaternion, Raycaster, Spherical, Vector2, Vector3 } from 'three';
+import type { AnimationAction, Camera, Object3D, PerspectiveCamera } from 'three';
 import data from './animations.json';
 import { ContactCard } from './ContactCard';
+import { flowingClips, leaveClip } from './flowingClips';
 import { FolderPages } from './FolderPages';
 import { fontReady } from './letters';
-import { HUSH } from './mood';
+import { CARD_BEAM, HUSH } from './mood';
 import type { Mood } from './mood';
 import type { Section } from './pages';
 import { OPEN_TAG, SLOTS, isFolder, rig } from './rig';
-import type { Slot } from './rig';
+import type { FolderSection, Slot } from './rig';
 import { swatchOf } from './swatches';
 import { TagPages } from './TagPages';
 
@@ -21,12 +22,14 @@ import { TagPages } from './TagPages';
 export type State = 'shut' | 'open' | 'card' | Section;
 /** What a click can land on. Loose things in the case are only decoration. */
 export type Pick = 'case' | Slot;
-/** A change of state: which clip plays, and which one it undoes. */
+/** A change of state, and the clip that it plays. */
 export interface Move {
   clip: string;
-  undoes: string;
-  /** One folder making way for another. They open in the same place, so the room stays dark and the camera hardly moves. */
-  still: boolean;
+  /**
+   * The folder that goes back as another comes out. They open in the same place, so the room stays dark and the
+   * camera hardly moves.
+   */
+  leaving: FolderSection | null;
 }
 
 /**
@@ -62,8 +65,6 @@ const TAG_SPREAD = { width: 0.2, height: 0.18 };
 const TAG_STRAP = 0.02;
 /** How far from straight down the tag is seen, in radians. At exactly 0, the camera wouldn't know which way is up. */
 const OVERHEAD = 0.001;
-/** How much sooner the tag opens than in the model, where it first comes off the handle. In seconds. */
-const SOONER = 0.45;
 /** Leaves room under the swatches for the button that puts them back. */
 const FAN_SPREAD = { width: 0.3, height: 0.26 };
 /** The middle of the hanging and standing swatches, from their rivet. In metres. */
@@ -90,7 +91,7 @@ const SPRING = { stiffness: 110, damping: 14, bounce: 0.2, step: 1 / 240 };
 /** How far the card leans away from a pointer at its edge, in radians. */
 const TILT = MathUtils.degToRad(4);
 /** When the light changes, in seconds from the start of a clip: as a folder's cover swings, or the card rises. */
-const DIM = { folder: [1.0, 1.95], card: [0.5, 1.4], tag: [0.3, 1.2], swatches: [0.7, 1.6] };
+const DIM = { folder: [0.8, 1.6], card: [0.5, 1.4], tag: [0.3, 1.2], swatches: [0.7, 1.6] };
 /** When the swatches are let go, in seconds from the start of their clip. */
 const DROP = 0.95;
 const BRIGHTEN = [0, 0.7];
@@ -169,25 +170,33 @@ export function Briefcase({
   const gltf = useGLTF(MODEL);
   use(fontReady);
   const { scene, parts, grip, lid, clasps, swatches } = useMemo(() => rig(gltf.scene), [gltf]);
-  const clips = useMemo(() => gltf.animations.map(adapt), [gltf]);
+  /** The business card's own materials, without its pocket's. */
+  const cardFaces = useMemo(() => {
+    const faces = new Set<unknown>();
+    parts.card.object.traverse((o) => void (o instanceof Mesh && faces.add(o.material)));
+    return faces;
+  }, [parts]);
+  const clips = useMemo(() => {
+    const flowing = flowingClips(gltf.scene, gltf.animations);
+    const others = gltf.animations.filter(({ name }) => !flowing.some((clip) => clip.name === name));
+    return [...others, ...flowing];
+  }, [gltf]);
   const { actions, mixer } = useAnimations(clips, scene);
 
   // On its own, as what comes next can change during a clip, which shouldn't start it again. It comes first,
   // as with reduced motion a clip is over as soon as it starts.
   useEffect(() => {
-    mixer.addEventListener('finished', onDone);
-    return () => mixer.removeEventListener('finished', onDone);
-  }, [mixer, onDone]);
+    // A folder that is leaving is back before the next one is open
+    const finished = ({ action }: { action: AnimationAction }) => action.getClip().name === move?.clip && onDone();
+    mixer.addEventListener('finished', finished);
+    return () => mixer.removeEventListener('finished', finished);
+  }, [mixer, move, onDone]);
 
   useEffect(() => {
     if (!move) return;
-    const action = actions[move.clip]!;
-    actions[move.undoes]?.stop();
-    action.reset().setLoop(LoopOnce, 1);
-    // eslint-disable-next-line react-hooks/immutability -- three.js clips are set up by assignment
-    action.clampWhenFinished = true;
-    action.play();
-    if (reducedMotion) mixer.update(action.getClip().duration);
+    if (move.leaving) play(actions, leaveClip(move.leaving));
+    play(actions, move.clip);
+    if (reducedMotion) mixer.update(actions[move.clip]!.getClip().duration);
   }, [move, actions, mixer, reducedMotion]);
 
   // Where the pointer is on the screen, or null for a finger, which can't hover. The canvas's own events
@@ -279,7 +288,7 @@ export function Briefcase({
     const time = move ? actions[move.clip]!.time : 0;
     const out = reading ?? (state === 'card' || move?.clip === 'card_hide' ? 'card' : null);
     const lit = out === 'card' ? 'card' : out === 'about' ? 'tag' : out === 'skills' ? 'swatches' : 'folder';
-    if (move?.still) dark = 1;
+    if (move?.leaving) dark = 1;
     else if (out && state === out) dark = move ? MathUtils.smoothstep(time, DIM[lit][0], DIM[lit][1]) : 1;
     else if (out) dark = 1 - MathUtils.smoothstep(time, BRIGHTEN[0], BRIGHTEN[1]);
 
@@ -287,7 +296,10 @@ export function Briefcase({
 
     for (const slot of SLOTS) {
       const part = parts[slot];
-      const lift = (lifts.current[slot] = (slot === 'about' ? spring : ease)(lifts.current[slot], slot === up ? 1 : 0));
+      // The tag only bounces for a pointer. Opening or shutting, it is laid down gently.
+      const raise = slot === 'about' && !move ? spring : ease;
+      if (move) tagSpeed.current = 0; // or the spring would carry on from there afterwards
+      const lift = (lifts.current[slot] = raise(lifts.current[slot], slot === up ? 1 : 0));
       if (part.hinge) {
         // The cover swings out to the left, so the folder moves right by half as much
         const swung = 1 - part.hinge.quaternion.w ** 2;
@@ -307,7 +319,11 @@ export function Briefcase({
       else part.nudge.position.set(lift * LIFT.card, 0, 0);
       // Makes up for the light that the rest of the case loses
       const glow = 1 + lift * (1 / (1 - HUSH * hush.current) - 1);
-      for (const { material, color } of part.materials) material.color.copy(color).multiplyScalar(glow);
+      // And for its own weak spotlight, as the room darkens around the card
+      const spotlit = out === 'card' ? MathUtils.lerp(1, 1 / CARD_BEAM, dark) : 1;
+      for (const { material, color } of part.materials) {
+        material.color.copy(color).multiplyScalar(cardFaces.has(material) ? glow * spotlit : glow);
+      }
     }
 
     swatches.show(state === 'skills' && (!move || time >= DROP) ? swatch : null);
@@ -360,7 +376,7 @@ export function Briefcase({
   const resetsDone = useRef(0);
   // Where the camera was then, and what it looked at
   const home = useRef({ position: new Vector3(), target: new Vector3() });
-  // Where the folder that is coming out will be, and which way it will face
+  // Where what is coming out will be, and which way it will face
   const landing = useRef<{ move: Move | null; at: Vector3; out: Vector3 }>({ move: null, at: new Vector3(), out: new Vector3() });
   useFrame(({ camera, size, invalidate }, sinceLast) => {
     const delta = Math.min(sinceLast, 0.05);
@@ -380,8 +396,6 @@ export function Briefcase({
     }
     settled.current = move ? '' : view;
     onMoved(false);
-    // Between folders the camera waits for the next one
-    if (move?.still && state === 'open' && !reducedMotion) return;
     if (state === 'shut' || state === 'open' || state === 'card') {
       const shot = SHOTS[state];
       aim.fromArray(shot.target);
@@ -395,26 +409,23 @@ export function Briefcase({
       aim.fromArray(OPEN_TAG);
       aim.z -= TAG_STRAP;
       goal.setFromSphericalCoords(distanceFor(TAG_SPREAD, camera as PerspectiveCamera, aspect), OVERHEAD, 0);
-    } else if (state === 'skills') {
-      // Square on to the swatches
-      const fan = parts.skills.object;
-      fan.updateWorldMatrix(true, false);
-      fan.localToWorld(aim.copy(FAN_MIDDLE));
-      goal
-        .set(0, -1, 0)
-        .transformDirection(fan.matrixWorld)
-        .multiplyScalar(distanceFor(FAN_SPREAD, camera as PerspectiveCamera, aspect));
     } else {
-      // Square on to the folder, and in line with the middle of the case
-      const page = scene.getObjectByName(`${state}_page_anchor`)!;
-      const distance = distanceFor(SPREAD, camera as PerspectiveCamera, aspect);
+      // Square on to the swatches, or to the folder and in line with the middle of the case
       const look = () => {
-        page.updateWorldMatrix(true, false);
-        aim.setFromMatrixPosition(page.matrixWorld).setX(0);
-        goal.set(0, 0, 1).transformDirection(page.matrixWorld);
+        if (state === 'skills') {
+          const fan = parts.skills.object;
+          fan.updateWorldMatrix(true, false);
+          fan.localToWorld(aim.copy(FAN_MIDDLE));
+          goal.set(0, -1, 0).transformDirection(fan.matrixWorld);
+        } else {
+          const page = scene.getObjectByName(`${state}_page_anchor`)!;
+          page.updateWorldMatrix(true, false);
+          aim.setFromMatrixPosition(page.matrixWorld).setX(0);
+          goal.set(0, 0, 1).transformDirection(page.matrixWorld);
+        }
       };
-      if (move?.still) {
-        // Straight to where the folder will be, which is a little nearer or further than the last one
+      if (move) {
+        // Straight to where it will be, as it sways on the way
         if (landing.current.move !== move) {
           const action = actions[move.clip]!;
           if (!action.isRunning()) return;
@@ -428,10 +439,16 @@ export function Briefcase({
         aim.copy(landing.current.at);
         goal.copy(landing.current.out);
       } else look();
-      goal.multiplyScalar(distance);
+      goal.multiplyScalar(distanceFor(state === 'skills' ? FAN_SPREAD : SPREAD, camera as PerspectiveCamera, aspect));
     }
     const { target } = controls.current;
     let amount = (move || resetting) && !reducedMotion ? 1 - Math.exp(-(move ? 4 : 7) * delta) : 1;
+    if (move) {
+      // Easing alone never quite arrives, and the rest would show as a jolt. This is there just as the clip ends.
+      const action = actions[move.clip]!;
+      const left = Math.max(action.getClip().duration - action.time, 0);
+      amount = 1 - (1 - amount) * (left / (left + sinceLast));
+    }
     // Swings around the case instead of cutting through it
     from.setFromVector3(offset.subVectors(camera.position, target));
     to.setFromVector3(goal);
@@ -483,7 +500,9 @@ export function Briefcase({
           onHoverSwatch(null);
         }}
       />
-      {isFolder(reading) && <FolderPages key={reading} section={reading} scene={scene} open={!move} />}
+      {[move?.leaving, reading].map(
+        (section) => section && isFolder(section) && <FolderPages key={section} section={section} scene={scene} open={!move} />,
+      )}
       {reading === 'about' && <TagPages scene={scene} open={!move} />}
       {((state === 'card' && !move) || move?.clip === 'card_hide') && <ContactCard scene={scene} out={!move} />}
       <OrbitControls
@@ -503,6 +522,21 @@ export function Briefcase({
   );
 }
 
+/** Plays a clip once, taking over from whichever one left the same things where they are. */
+function play(actions: Record<string, AnimationAction | null>, name: string) {
+  const action = actions[name]!;
+  for (const other of Object.values(actions)) if (other && other !== action && sharesTracks(other, action)) other.stop();
+  action.reset().setLoop(LoopOnce, 1);
+  action.clampWhenFinished = true;
+  action.play();
+}
+
+/** Whether two clips move any of the same things. */
+function sharesTracks(one: AnimationAction, other: AnimationAction) {
+  const names = new Set(one.getClip().tracks.map((track) => track.name));
+  return other.getClip().tracks.some((track) => names.has(track.name));
+}
+
 /** Does something with the scene as a clip will leave it, and goes back to where the clip was. */
 function atEnd(action: AnimationAction, look: () => void) {
   const { time } = action;
@@ -520,15 +554,6 @@ const standBack = (aspect: number) => Math.max(1, 1.25 / aspect);
 /** How far away the camera has to be to fit something in. */
 function distanceFor({ width, height }: { width: number; height: number }, { fov }: PerspectiveCamera, aspect: number) {
   return Math.max(width / aspect, height) / 2 / Math.tan((fov * Math.PI) / 360);
-}
-
-/** Takes out of a clip the swatches' own turning, as they swing by themselves, and the tag coming off the handle. */
-function adapt(clip: AnimationClip) {
-  const rest = clip.clone();
-  rest.tracks = rest.tracks.filter((track) => !/^(skills_[a-z]+_pivot|about_tag)\./.test(track.name));
-  // The clip still lasts as long, which gives the camera time to arrive
-  if (clip.name === 'about_open') for (const track of rest.tracks) track.shift(-SOONER);
-  return rest;
 }
 
 const SIDEWAYS = new Vector3(1, 0, 0);

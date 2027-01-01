@@ -4,13 +4,15 @@ import { useFrame } from '@react-three/fiber';
 import { MathUtils, Object3D } from 'three';
 import type { DirectionalLight, HemisphereLight, SpotLight } from 'three';
 import data from './animations.json';
-import { HUSH } from './mood';
+import { CARD_BEAM, HUSH } from './mood';
 import type { Mood } from './mood';
 import { OPEN_TAG } from './rig';
 
 /** Each light's brightness in the lit room, and with the room dark around what is out. */
 const ROOM = { reflections: 0.45, sky: 0.5, sun: 1.7, spot: 0 };
 const DARK = { reflections: 0.1, sky: 0.08, sun: 0.12, spot: 4.2 };
+/** Around the business card it gets darker still, so that there is nothing else to look at. */
+const DARKEST = { reflections: 0.025, sky: 0.015, sun: 0.02, spot: 4.2 };
 
 /**
  * Where the spotlight points, how far up and forward of there it hangs, and how wide its beam is.
@@ -20,7 +22,7 @@ const DARK = { reflections: 0.1, sky: 0.08, sun: 0.12, spot: 4.2 };
  */
 const BEAMS = {
   folder: { target: data.cameras.folder.target, up: 1.15, forward: 0.85, angle: 0.27, strength: 1 },
-  card: { target: data.cameras.card.target, up: 0.3, forward: 1.4, angle: 0.075, strength: 1 },
+  card: { target: data.cameras.card.target, up: 0.3, forward: 1.4, angle: 0.075, strength: CARD_BEAM },
   tag: { target: OPEN_TAG, up: 1.25, forward: 0.3, angle: 0.108, strength: 0.72 },
   swatches: { target: data.cameras.skills.target, up: 0.75, forward: 1.1, angle: 0.15, strength: 1 },
 };
@@ -35,7 +37,7 @@ export function Lights({ mood }: { mood: RefObject<Mood> }) {
   useFrame(({ scene }) => {
     const { dark, hush, lit } = mood.current;
     const level = (light: keyof typeof ROOM) =>
-      MathUtils.lerp(ROOM[light], DARK[light], dark) * (1 - HUSH * hush);
+      MathUtils.lerp(ROOM[light], (lit === 'card' ? DARKEST : DARK)[light], dark) * (1 - HUSH * hush);
     scene.environmentIntensity = level('reflections');
     sky.current!.intensity = level('sky');
     sun.current!.intensity = level('sun');

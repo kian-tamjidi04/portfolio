@@ -16,8 +16,16 @@
   --ink: #2c211a;
   --ink-soft: #5e3f2b;
   --ink-muted: #6b4a35;
-  --pencil: #b5402f;
   --link: #8f2c1d;
+  --red-pen: #b8231c;
+  --highlighter: linear-gradient(
+    100deg,
+    rgba(244, 205, 92, 0) 0,
+    #f4cd5c 6px,
+    #f7d978 55%,
+    #f4cd5c calc(100% - 5px),
+    rgba(244, 205, 92, 0) 100%
+  );
 }
 
 * {
@@ -408,10 +416,26 @@ body:has(.briefcase-dark) {
   color: var(--ink);
 }
 
-.folder-pick:hover > span:first-child {
-  text-decoration: underline;
-  text-decoration-thickness: 2px;
-  text-underline-offset: 5px;
+/* An item's heading, name and dates grow bolder together, at the pace of the card holder's colours */
+.folder-group h2,
+.folder-pick {
+  transition: font-weight 0.32s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.folder-group:has(.folder-pick:is(:hover, :focus-visible)) h2,
+.folder-pick:is(:hover, :focus-visible) {
+  font-weight: var(--weight-bold);
+}
+
+/* Keeps room for the bold text, so that nothing moves or wraps as it grows */
+.folder-row::after,
+.folder-when::after {
+  content: attr(data-text);
+  display: block;
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+  font-weight: var(--weight-bold);
 }
 
 .folder-pick:focus-visible,
@@ -420,12 +444,9 @@ body:has(.briefcase-dark) {
   outline-offset: 2px;
 }
 
-.folder-pick > span:first-child {
-  position: relative;
-}
-
 .folder-when {
   font-size: var(--text-sm);
+  text-align: right;
   white-space: nowrap;
 }
 
@@ -447,7 +468,6 @@ body:has(.briefcase-dark) {
   margin-bottom: 10px;
 }
 
-/* The gap leaves room for the pencil ring */
 .folder-education .folder-pick {
   flex-direction: column;
   flex-wrap: nowrap;
@@ -456,36 +476,46 @@ body:has(.briefcase-dark) {
   gap: 14px;
 }
 
-/* Breaks a long qualification evenly, and keeps its ring close */
-.folder-education .folder-pick > span:first-child {
+/* Breaks a long qualification evenly */
+.folder-education .folder-row {
   max-width: 13em;
 }
 
-.folder-circle {
-  position: absolute;
-  top: -8px;
-  left: -20px;
-  overflow: visible;
-  fill: none;
-  stroke: var(--pencil);
-  stroke-linecap: round;
-  stroke-width: 2.8;
-  pointer-events: none;
+.folder-education .folder-when {
+  text-align: left;
 }
 
-.folder-circle path {
-  stroke-dasharray: 1 1.1;
-  animation: folder-draw 0.65s cubic-bezier(0.45, 0.1, 0.3, 1) backwards;
+/* The highlighter starts and ends just outside the words */
+.folder-ink {
+  margin: 0 -6px;
+  padding: 0 6px;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
 }
 
-/* The first ring waits until the folder is open */
-.folder:not(.folder-open) .folder-circle path {
+.folder-group:has([aria-pressed='true']) h2 .folder-ink,
+[aria-pressed='true'] .folder-ink {
+  background: var(--highlighter) no-repeat 0 60% / 100% 88%;
+  animation: folder-sweep 0.6s ease-out backwards;
+}
+
+/* One stroke after another: the heading, the name, then the dates */
+.folder-group .folder-row .folder-ink {
+  animation-delay: 0.12s;
+}
+
+.folder-group .folder-when .folder-ink {
+  animation-delay: 0.24s;
+}
+
+/* The first stroke waits until the folder is open */
+.folder:not(.folder-open) .folder-ink {
   animation-play-state: paused;
 }
 
-@keyframes folder-draw {
+@keyframes folder-sweep {
   from {
-    stroke-dashoffset: 1.05;
+    background-size: 0% 88%;
   }
 }
 
@@ -535,6 +565,32 @@ body:has(.briefcase-dark) {
   text-wrap: balance;
   font-size: var(--text-xl);
   line-height: 1.2;
+}
+
+/* A title with its grade in the page's top right corner */
+.folder-marked {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 24px;
+}
+
+.folder-grade {
+  flex: none;
+  overflow: visible;
+  /* Hangs below a title of one line, so that the text starts no lower for it */
+  margin: 0 4px -12px 0;
+  transform: rotate(-5deg);
+  fill: none;
+  stroke: var(--red-pen);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 4.6;
+}
+
+.folder-grade-line {
+  fill: var(--red-pen);
+  stroke: none;
 }
 
 .folder-place {
@@ -595,6 +651,53 @@ body:has(.briefcase-dark) {
   text-underline-offset: 4px;
 }
 
+/* What the text leaves, which the picture fills, with room for the clip above it */
+.folder-print {
+  container-type: size;
+  display: grid;
+  flex: 1 0 200px;
+  place-items: center;
+  padding: 28px 0 14px;
+}
+
+.folder-print a {
+  position: relative;
+  padding: 8px;
+  background: #fff;
+  box-shadow: 0 3px 10px rgb(60 34 14 / 0.28);
+  rotate: -1.2deg;
+  transition:
+    rotate 0.32s cubic-bezier(0.2, 0.8, 0.2, 1),
+    scale 0.32s cubic-bezier(0.2, 0.8, 0.2, 1),
+    box-shadow 0.32s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* It straightens and lifts, to show that it can be opened */
+.folder-print a:is(:hover, :focus-visible) {
+  box-shadow: 0 8px 20px rgb(60 34 14 / 0.32);
+  rotate: 0deg;
+  scale: 1.03;
+}
+
+.folder-print img {
+  display: block;
+  /* Less the white border around it */
+  height: min(100cqh - 16px, 300px);
+  aspect-ratio: 4 / 3;
+  border-radius: 4px;
+}
+
+.folder-print svg {
+  position: absolute;
+  top: -26px;
+  right: 40px;
+  fill: none;
+  stroke: #7d7468;
+  stroke-linecap: round;
+  stroke-width: 3;
+  pointer-events: none;
+}
+
 /* Only after a choice, so that the first page is simply there */
 .folder-turned .folder-text {
   animation: folder-fade 0.7s linear;
@@ -613,6 +716,14 @@ body:has(.briefcase-dark) {
 }
 
 /* ─── The luggage tag, which holds two small cards ─────────── */
+/*
+ * From the artboard "About tag / C2.3", without its quote and with larger stamps. It is laid out in the artboard's
+ * own pixels, so the type needs no zoom, and the greeting's size is the artboard's rather than the type scale's.
+ */
+.folder-tag {
+  --type-zoom: 1;
+}
+
 .tag-photo,
 .tag-words {
   flex: 1;
@@ -620,13 +731,8 @@ body:has(.briefcase-dark) {
   flex-direction: column;
   min-width: 0;
   overflow: hidden;
-  border-radius: 14px;
+  border-radius: 10.8px;
   background: var(--paper);
-}
-
-.tag-photo {
-  align-items: center;
-  padding-bottom: 20px;
 }
 
 .tag-photo img {
@@ -637,55 +743,84 @@ body:has(.briefcase-dark) {
   object-position: top;
 }
 
+.tag-photo div {
+  padding: 16px 26px 20px;
+}
+
 .tag-photo h2 {
-  margin: 14px 0 0;
+  margin: 0;
   font-size: var(--text-xl);
-  line-height: 1.2;
+  line-height: 34px;
 }
 
 .tag-photo p {
   margin: 2px 0 0;
   color: var(--ink-muted);
   font-size: var(--text-md);
+  line-height: 24px;
 }
 
 .tag-words {
-  padding: 30px 36px;
+  padding: 24px 26px 20px;
 }
 
 .tag-words h2 {
   margin: 0;
-  font-size: var(--text-xl);
-  line-height: 1.2;
+  font-size: 32px;
+  line-height: 40px;
+  letter-spacing: -0.01em;
 }
 
 .tag-words p {
   text-wrap: pretty;
-  margin: 14px 0 0;
-  font-size: var(--text-md);
-  line-height: 1.45;
+  margin: 8px 0 0;
+  font-size: var(--text-lg);
+  line-height: 28px;
 }
 
 .tag-words dl {
   display: flex;
-  flex-direction: column;
-  gap: 12px;
+  justify-content: space-between;
   margin: auto 0 0;
-  padding-top: 18px;
-  border-top: 1px solid var(--rule);
 }
 
 .tag-words dt {
-  color: var(--ink-muted);
-  font-size: var(--text-sm);
+  font-size: var(--text-md);
   font-weight: var(--weight-regular);
-  line-height: 1.3;
 }
 
 .tag-words dd {
   margin: 0;
+}
+
+.tag-stamp {
+  width: 152px;
+  text-align: center;
+}
+
+.tag-stamp dt {
+  position: relative;
+  color: var(--paper);
+  line-height: 19px;
+}
+
+.tag-stamp svg {
+  display: block;
+}
+
+/* Printed on the stamp, under its picture */
+.tag-stamp span {
+  position: absolute;
+  top: 122px;
+  left: 26px;
+  width: 100px;
+}
+
+.tag-stamp dd {
+  margin-top: 8px;
   font-size: var(--text-md);
-  line-height: 1.3;
+  line-height: 23px;
+  white-space: nowrap;
 }
 
 /* ─── Skills: beside the fan of swatches ───────────────────── */

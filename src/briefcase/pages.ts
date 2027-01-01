@@ -16,11 +16,15 @@ export interface Page {
   when?: string;
   title: string;
   place?: string;
+  /** A mark out of a hundred, written on the page in red pen. */
+  grade?: string;
   points: string[];
   /** A second list under its own heading. */
   more?: { title: string; points: string[] };
   foot?: string;
   links?: ExternalLink[];
+  /** A picture clipped to the page, and where it leads. */
+  print?: { src: string; href: string };
 }
 
 export interface Folder {
@@ -46,7 +50,10 @@ export const subtitle = hero.subtitle;
 /** What goes under the name on the first screen. */
 export const role = hero.role;
 
-/** What the luggage tag says. The bio's last line is left out, as it points to a card on the live page. */
+/** What the luggage tag says. */
+export const tag = about.tag;
+
+/** What the phone's About card says. The bio's last line is left out, as it points to a card on the live page. */
 export const aboutMe = { title: about.title, bio: about.bio.slice(0, -1), favourites: about.favourites };
 
 /** Puts neighbouring items with the same heading together. */
@@ -120,7 +127,7 @@ export const folders: Record<Section, Folder> = {
         pages: projects.items.map((p) => ({
           row: p.title,
           title: p.title,
-          place: p.grade && `Grade Achieved: ${p.grade}`,
+          grade: p.grade,
           points: p.summary,
           more: p.challenges && { title: 'Challenges I faced and how I overcame them', points: p.challenges },
           foot: p.stack.map((s) => s.name).join(', '),
@@ -142,7 +149,7 @@ export const folders: Record<Section, Folder> = {
         title: c.name,
         place: c.issuer,
         points: [c.takeaway],
-        links: c.href ? [{ label: 'View certificate', href: c.href }] : undefined,
+        print: c.image && c.href ? { src: c.image, href: c.href } : undefined,
       }),
     ),
   },

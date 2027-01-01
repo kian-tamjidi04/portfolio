@@ -10,3 +10,9 @@ export interface Mood {
 
 /** The share of the light that goes while the pointer is on something. */
 export const HUSH = 0.5;
+
+/**
+ * How strong the business card's spotlight is, next to a folder's. At full strength the pale lining around the card
+ * would outshine it. The card itself is brightened to make up for it.
+ */
+export const CARD_BEAM = 0.22;

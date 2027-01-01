@@ -96,7 +96,7 @@ export function moveDeck(
   };
 
   /**
-   * Draws the next card up over this one, or back down off it. The one behind settles first: it steps back
+   * Draws the next card across over this one, from the right, or back off it. The one behind settles first: it steps back
    * into shade, and its lettering goes before the new edge gets there. It ends up wholly covered.
    */
   const deal = ({ from, to, way, share }: Change) => {
@@ -106,9 +106,9 @@ export function moveDeck(
     const midway = Math.sin(Math.PI * up);
     over.style.visibility = under.style.visibility = 'inherit';
     over.style.zIndex = '2';
-    over.style.transform = `translate3d(0, calc(${1 - up} * (100% + var(--below))), 0)`;
+    // At its furthest, its left edge is at the screen's right edge, as the card is in the middle
+    over.style.transform = `translate3d(calc(${1 - up} * (50vw + 50%)), 0, 0)`;
     over.style.setProperty('--lip', String(midway));
-    slot.style.setProperty('--sill', String(Math.min(1, 6 * midway)));
     under.style.zIndex = '1';
     under.style.transform = `translate3d(0, ${BEHIND.drop * back}px, 0) scale(${1 - BEHIND.shrink * back})`;
     under.style.setProperty('--dim', String(back));
@@ -140,7 +140,8 @@ export function moveDeck(
       from: at,
       to: { item, part },
       way,
-      side: way,
+      // The words move with the card, and between parts, with the switch's thumb
+      side: item === at.item ? way : -way,
       share: 0,
       heights: [before, panel.offsetHeight],
       top: scroller().scrollTop,

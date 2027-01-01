@@ -11,10 +11,13 @@ import type { Mood } from './mood';
 import { folders, name, role } from './pages';
 import { Reflections } from './Reflections';
 import { SLOTS, isFolder } from './rig';
-import type { Slot } from './rig';
+import type { FolderSection, Slot } from './rig';
 import { SideMenu } from './SideMenu';
 import { SkillsPanel } from './SkillsPanel';
 import { Table } from './Table';
+
+/** How much darker the room behind the business card is than behind anything else, from 0 to 1. */
+const CARD_GLOOM = 0.75;
 
 type Step = Slot | 'open' | 'shut';
 
@@ -40,64 +43,66 @@ export function BriefcasePage() {
   const setMood = useCallback((now: Mood) => {
     mood.current = now;
     // The canvas draws a few more frames after the page has gone, when the card holder takes over
-    if (backdrop.current) backdrop.current.style.opacity = String(Math.max(now.dark, HUSH * now.hush));
+    if (!backdrop.current) return;
+    backdrop.current.style.opacity = String(Math.max(now.dark, HUSH * now.hush));
+    // Keeps up with the lights, which go lower around the card
+    backdrop.current.style.filter = now.lit === 'card' ? `brightness(${1 - CARD_GLOOM * now.dark})` : '';
   }, []);
   const reducedMotion = useReducedMotion() ?? false;
 
-  const go = useCallback((to: State, clip: string, undoes: string, still = false) => {
+  const go = useCallback((to: State, clip: string, leaving: FolderSection | null = null) => {
     setState(to);
-    setMove({ clip, undoes, still });
+    setMove({ clip, leaving });
     setHovered(null);
     setPeeking(false);
   }, []);
   const begin = useCallback(
-    (step: Step, still = false) => {
+    (step: Step) => {
       if (step === 'shut' || step === 'open') {
         setLast(null);
         setCaseOpen(step === 'open');
-        if (step === 'open') go('open', 'open_case', 'close_case');
-        else go('shut', 'close_case', 'open_case');
-      } else if (step === 'card') go('card', 'card_show', 'card_hide');
+        if (step === 'open') go('open', 'open_case');
+        else go('shut', 'close_case');
+      } else if (step === 'card') go('card', 'card_show');
       else {
         if (step === 'skills') setSwatch(0);
-        go(step, `${step}_open`, `${step}_return`, still);
+        go(step, `${step}_open`);
       }
     },
     [go],
   );
-  /** Puts back what is out, to make way for something else if there is a next. */
-  const putBack = useCallback(
-    (next: Slot | null) => {
-      if (state === 'shut' || state === 'open') return;
-      setLast(state);
-      if (state === 'card') go('open', 'card_hide', 'card_show');
-      else go(caseOpen ? 'open' : 'shut', `${state}_return`, `${state}_open`, isFolder(state) && isFolder(next));
-    },
-    [state, caseOpen, go],
-  );
+  const putBack = useCallback(() => {
+    if (state === 'shut' || state === 'open') return;
+    setLast(state);
+    if (state === 'card') go('open', 'card_hide');
+    else go(caseOpen ? 'open' : 'shut', `${state}_return`);
+  }, [state, caseOpen, go]);
   /** Takes the next step towards having something out. */
   const head = useCallback(
-    (to: Slot, still = false) => {
+    (to: Slot) => {
+      // Folders swap in one go
+      const swapping = isFolder(state) && isFolder(to);
       const arriving = state === 'open' || (state === 'shut' && to === 'about');
-      setTarget(arriving ? null : to);
-      if (arriving) begin(to, still && isFolder(to));
+      setTarget(swapping || arriving ? null : to);
+      if (swapping) go(to, `${to}_open`, state);
+      else if (arriving) begin(to);
       else if (state === 'shut') begin('open');
-      else putBack(to);
+      else putBack();
     },
-    [state, begin, putBack],
+    [state, go, begin, putBack],
   );
   const done = useCallback(() => {
     setMove(null);
-    if (target) head(target, move?.still);
-  }, [target, move, head]);
+    if (target) head(target);
+  }, [target, head]);
 
   const pick = (what: Pick) => {
     if (move) return; // clicks are ignored while something is moving
-    if (what === state) putBack(null);
+    if (what === state) putBack();
     else if (what !== 'case') head(what);
     else if (state === 'shut') begin('open');
     else if (state === 'open') begin('shut');
-    else putBack(null);
+    else putBack();
   };
   /** The menu answers at any time. While something is moving, what was chosen comes next. */
   const visit = (slot: Slot) => {
@@ -131,7 +136,7 @@ export function BriefcasePage() {
   }, [state, move, last]);
 
   return (
-    <div className={`briefcase${out || move?.still ? ' briefcase-dark' : state === 'card' ? ' briefcase-dark briefcase-card' : ''}`}>
+    <div className={`briefcase${out ? ' briefcase-dark' : state === 'card' ? ' briefcase-dark briefcase-card' : ''}`}>
       <div ref={backdrop} className="briefcase-backdrop" />
       <header className="briefcase-name">
         <h1>{name}</h1>
@@ -207,7 +212,8 @@ export function BriefcasePage() {
             shown={caseOpen || !atCase || switching}
             // As the case shuts, it fades out where it is. As the tag goes back on the shut case, that is along the top.
             across={!atCase || switching || (!caseOpen && last !== null)}
-            current={atCase ? null : state}
+            // What was chosen stays pulled out while what is in its way goes back
+            current={target ?? (atCase ? null : state)}
             opening={move?.clip === 'open_case'}
             focus={state === 'open' && !switching ? last : null}
             onHover={setHovered}

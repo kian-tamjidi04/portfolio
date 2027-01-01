@@ -69,6 +69,8 @@ export interface CertItem {
   icon: string;
   takeaway: string;
   href?: string;
+  /** A picture of the certificate, 4:3. */
+  image?: string;
 }
 
 export interface EducationEntry {
@@ -112,8 +114,14 @@ export interface AboutCard extends CardBase {
   hobbies: string[];
   /** Shown under the portrait on a phone. */
   facts: { label: string; value: string }[];
-  /** Shown on the briefcase's luggage tag. */
+  /** Shown with the hobbies on a phone. */
   favourites: { label: string; value: string }[];
+  /** Shown on the briefcase's luggage tag. */
+  tag: {
+    title: string;
+    text: string;
+    stamps: { picture: 'coffee' | 'record'; label: string; value: string }[];
+  };
 }
 
 export interface ExperienceCard extends CardBase {
@@ -163,8 +171,8 @@ export const portfolioCards: PortfolioCard[] = [
     summary: 'Computer Science Student · Software Engineer · Aspiring Product Designer',
     nonClickable: true,
     name: 'Kian Tamjidi',
-    subtitle: 'Developer & Product Designer',
-    role: 'Designer and Developer',
+    subtitle: 'Design Engineer',
+    role: 'Design Engineer',
   },
   {
     id: 'about',
@@ -199,6 +207,14 @@ export const portfolioCards: PortfolioCard[] = [
       { label: 'Deep Work album', value: 'Nitrous by Don Toliver' },
       { label: 'Go-to food spot', value: 'Berenjak' },
     ],
+    tag: {
+      title: 'Hi! I\'m Kian',
+      text: 'A Computer Science finalist, working at the intersection of engineering and design. Look around to learn more about me!',
+      stamps: [
+        { picture: 'coffee', label: 'Favourite Coffee', value: 'Saffron Latte' },
+        { picture: 'record', label: 'Deep Work album', value: 'Nitrous, Don Toliver' },
+      ],
+    },
   },
   {
     id: 'social',
@@ -234,7 +250,7 @@ export const portfolioCards: PortfolioCard[] = [
     summary: 'Teams where I shipped measurable improvements across product and UX.',
     roles: [
       {
-        role: 'Code for Good Hackathon Participant',
+        role: 'Code for Good Hackathon',
         company: 'JPMorganChase',
         dates: 'Oct 2026',
         impact: [
@@ -310,7 +326,7 @@ export const portfolioCards: PortfolioCard[] = [
         division: 'End User Services',
       },
       {
-        role: 'IEUK Tech Stream Participant',
+        role: 'IEUK Tech Stream',
         company: 'Bright Network',
         dates: 'Jun 2024',
         impact: [
@@ -368,14 +384,16 @@ export const portfolioCards: PortfolioCard[] = [
         takeaway: 'Developed a strong understanding of the entire UX flow, from conducting user research and paper prototyping for quick feedback, to lo-fi and hi-fi digital prototypes using Figma. Applied those skills to create interactive prototypes for a mobile app whilst at UBS and case studies within the course.',
         icon: './google.svg',
         href: 'https://www.credly.com/badges/33fa41fe-1484-4f57-8d33-5deb050fe535/print',
+        image: './certificates/ux-design.webp',
       },
       {
-        name: 'Building with the Claude API',
+        name: 'Claude with the Anthropic API',
         issuer: 'Anthropic',
         date: 'May 2026',
         takeaway: 'Developed skills in RAG, workflows and agentic system design patterns, coding directly with the Anthropic Python SDK to apply streaming, prompt caching and MCP clients/servers.',
         icon: './anthopic.svg',
         href: 'https://verify.skilljar.com/c/7va2hyn27pbc',
+        image: './certificates/claude-api.webp',
       },
       {
         name: 'Introduction to Agent Skills',
@@ -384,14 +402,16 @@ export const portfolioCards: PortfolioCard[] = [
         takeaway: 'Understood how to leverage skills when coding with agentic tools, alongside fundamentals of tools such as MCP servers, hooks and subagents.',
         icon: './anthopic.svg',
         href: 'https://verify.skilljar.com/c/vfivdrrbzr6k',
+        image: './certificates/agent-skills.webp',
       },
       {
         name: 'AI-900 Azure AI Fundamentals',
         issuer: 'Microsoft',
-        date: 'December 2025',
+        date: 'September 2025',
         takeaway: 'Gained a strong understanding of core AI concepts and how they relate to Microsoft Azure, including Generative AI, Natural Language Processing, Computer Vision and Responsible AI.',
         icon: './microsoft.svg',
         href: 'https://learn.microsoft.com/en-gb/users/kiantamjidi-3551/credentials/483a5f4134a7964f?ref=https%3A%2F%2Fwww.linkedin.com%2F',
+        image: './certificates/azure-ai-fundamentals.webp',
       },
     ],
   },

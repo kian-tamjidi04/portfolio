@@ -1,9 +1,10 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import type { ReactNode } from 'react';
 import { createPortal, useFrame, useThree } from '@react-three/fiber';
 import { Html } from '@react-three/drei';
 import { Object3D, Vector3 } from 'three';
 import data from './animations.json';
+import { GradeMark } from './GradeMark';
 import { inert } from './inert';
 import { folders } from './pages';
 import { atCorner, pin } from './pin';
@@ -160,7 +161,11 @@ function Index({ groups, chosen, onChoose }: IndexProps) {
     <div className={`folder-index${flat ? ' folder-flat' : ''}`}>
       {groups.map(({ heading, pages }) => (
         <div key={heading ?? 'all'} className={heading && 'folder-group'}>
-          {heading && <h2>{heading}</h2>}
+          {heading && (
+            <h2>
+              <span className="folder-ink">{heading}</span>
+            </h2>
+          )}
           {pages.map((p) => (
             <button
               key={p.row}
@@ -169,11 +174,14 @@ function Index({ groups, chosen, onChoose }: IndexProps) {
               aria-pressed={p === chosen}
               onClick={() => onChoose(p)}
             >
-              <span>
-                {p.row}
-                {p === chosen && <PencilCircle />}
+              <span className="folder-row" data-text={p.row}>
+                <span className="folder-ink">{p.row}</span>
               </span>
-              {p.when && <span className="folder-when">{p.when}</span>}
+              {p.when && (
+                <span className="folder-when" data-text={p.when}>
+                  <span className="folder-ink">{p.when}</span>
+                </span>
+              )}
             </button>
           ))}
         </div>
@@ -182,34 +190,19 @@ function Index({ groups, chosen, onChoose }: IndexProps) {
   );
 }
 
-/** A loose pencil ring around its parent, drawn counterclockwise from the top right. */
-function PencilCircle() {
-  const ref = useRef<SVGSVGElement>(null);
-  const [[w, h], setSize] = useState([0, 0]);
-  useLayoutEffect(() => {
-    const { offsetWidth, offsetHeight } = ref.current!.parentElement!;
-    setSize([offsetWidth + 40, offsetHeight + 16]);
-  }, []);
-  const at = (x: number, y: number) => `${(x * w).toFixed(1)} ${(y * h).toFixed(1)}`;
-  return (
-    <svg ref={ref} className="folder-circle" width={w} height={h} aria-hidden="true">
-      <path
-        pathLength={1}
-        d={`M${at(0.84, 0.13)} C${at(0.6, -0.05)} ${at(0.05, -0.06)} ${at(0.015, 0.47)}
-          C${at(-0.01, 0.98)} ${at(0.32, 1.02)} ${at(0.56, 0.99)}
-          C${at(0.88, 0.95)} ${at(1.0, 0.8)} ${at(0.99, 0.48)}
-          C${at(0.98, 0.14)} ${at(0.8, 0.02)} ${at(0.64, 0.01)}`}
-      />
-    </svg>
-  );
-}
-
 function Sheet({ page, turned }: { page: Page; turned: boolean }) {
   return (
     // A new key replays the fade, and goes back to the top
     <article key={page.row} className={`folder-sheet${turned ? ' folder-turned' : ''}`}>
       <div className="folder-text">
-        <h2>{page.title}</h2>
+        {page.grade ? (
+          <div className="folder-marked">
+            <h2>{page.title}</h2>
+            <GradeMark grade={page.grade} />
+          </div>
+        ) : (
+          <h2>{page.title}</h2>
+        )}
         {page.place && <p className="folder-place">{page.place}</p>}
         <Points points={page.points} />
         {page.more && (
@@ -218,6 +211,7 @@ function Sheet({ page, turned }: { page: Page; turned: boolean }) {
             <Points points={page.more.points} />
           </>
         )}
+        {page.print && <Print {...page.print} title={page.title} />}
         {(page.foot || page.links) && (
           <div className="folder-foot">
             {page.foot && <p>{page.foot}</p>}
@@ -230,6 +224,20 @@ function Sheet({ page, turned }: { page: Page; turned: boolean }) {
         )}
       </div>
     </article>
+  );
+}
+
+/** A picture held to the page by a paperclip, from the artboards "Certifications v2". */
+function Print({ src, href, title }: { src: string; href: string; title: string }) {
+  return (
+    <div className="folder-print">
+      <a href={href} target="_blank" rel="noreferrer">
+        <img src={src} alt={`View certificate: ${title}`} />
+        <svg aria-hidden="true" width="30" height="78" viewBox="0 0 30 78">
+          <path d="M8 22V60a7 7 0 0 0 14 0V14a10 10 0 0 0-20 0v44" transform="translate(3 2)" />
+        </svg>
+      </a>
+    </div>
   );
 }
 

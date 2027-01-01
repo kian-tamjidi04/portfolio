@@ -8,7 +8,7 @@ interface SideMenuProps {
   shown: boolean;
   /** Whether it hangs along the top, clear of what is out, instead of down the right. */
   across: boolean;
-  /** What is out. */
+  /** What is out, or on its way out. */
   current: Slot | null;
   /** Whether it is coming in as the case opens, which it waits for. */
   opening: boolean;
