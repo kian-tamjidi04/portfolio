@@ -438,7 +438,7 @@ export const portfolioCards: PortfolioCard[] = [
       },
       {
         label: 'AI Tools',
-        items: ['OpenAI API', 'Figma MCP', 'Claude Code', 'GitHub Copilot', 'Figma Make'],
+        items: ['Claude Code', 'Figma MCP', 'GitHub Copilot', 'Figma Make', 'OpenAI/Anthropic API'],
       },
     ],
   },
