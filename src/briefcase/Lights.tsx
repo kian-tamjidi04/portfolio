@@ -7,12 +7,18 @@ import data from './animations.json';
 import { CARD_BEAM, HUSH } from './mood';
 import type { Mood } from './mood';
 import { OPEN_TAG } from './rig';
+import type { Show } from './stunt';
 
 /** Each light's brightness in the lit room, and with the room dark around what is out. */
 const ROOM = { reflections: 0.45, sky: 0.5, sun: 1.7, spot: 0 };
 const DARK = { reflections: 0.1, sky: 0.08, sun: 0.12, spot: 4.2 };
 /** Around the business card it gets darker still, so that there is nothing else to look at. */
 const DARKEST = { reflections: 0.025, sky: 0.015, sun: 0.02, spot: 4.2 };
+
+/** For the toy car's run the room is dim, but the case still shows. */
+const STUNT = { reflections: 0.22, sky: 0.16, sun: 0.3, spot: 3 };
+/** The spotlight follows the car from above and in front, and takes in some of what is around it. */
+const CHASE = { up: 1.3, forward: 0.9, angle: 0.24 };
 
 /**
  * Where the spotlight points, how far up and forward of there it hangs, and how wide its beam is.
@@ -28,7 +34,7 @@ const BEAMS = {
 };
 
 /** Daylight, which gives way to a spotlight on what is out. */
-export function Lights({ mood }: { mood: RefObject<Mood> }) {
+export function Lights({ mood, show }: { mood: RefObject<Mood>; show: RefObject<Show> }) {
   const sky = useRef<HemisphereLight>(null);
   const sun = useRef<DirectionalLight>(null);
   const lamp = useRef<SpotLight>(null);
@@ -36,11 +42,22 @@ export function Lights({ mood }: { mood: RefObject<Mood> }) {
 
   useFrame(({ scene }) => {
     const { dark, hush, lit } = mood.current;
+    const { dim, solid, x: carX, y: carY } = show.current;
     const level = (light: keyof typeof ROOM) =>
-      MathUtils.lerp(ROOM[light], (lit === 'card' ? DARKEST : DARK)[light], dark) * (1 - HUSH * hush);
+      dim > 0
+        ? MathUtils.lerp(ROOM[light], STUNT[light], dim)
+        : MathUtils.lerp(ROOM[light], (lit === 'card' ? DARKEST : DARK)[light], dark) * (1 - HUSH * hush);
     scene.environmentIntensity = level('reflections');
     sky.current!.intensity = level('sky');
     sun.current!.intensity = level('sun');
+    if (dim > 0) {
+      // Its shadow goes with it
+      lamp.current!.intensity = level('spot') * solid;
+      aim.position.set(carX, carY, 0);
+      lamp.current!.position.set(carX, carY + CHASE.up, CHASE.forward);
+      lamp.current!.angle = CHASE.angle;
+      return;
+    }
     const { target, up, forward, angle, strength } = BEAMS[lit];
     lamp.current!.intensity = level('spot') * strength;
     const x = lit === 'tag' || lit === 'swatches' ? target[0] : 0;

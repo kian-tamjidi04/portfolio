@@ -1,4 +1,6 @@
 import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
+import { faCarSide } from '@fortawesome/free-solid-svg-icons';
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { Canvas } from '@react-three/fiber';
 import { useReducedMotion } from 'framer-motion';
 import { NeutralToneMapping } from 'three';
@@ -6,7 +8,7 @@ import { Briefcase } from './Briefcase';
 import type { Move, Pick, State } from './Briefcase';
 import { Lights } from './Lights';
 import { Loading } from './Loading';
-import { HUSH } from './mood';
+import { HUSH, STUNT_GLOOM } from './mood';
 import type { Mood } from './mood';
 import { folders, name, role } from './pages';
 import { Reflections } from './Reflections';
@@ -14,7 +16,10 @@ import { SLOTS, isFolder } from './rig';
 import type { FolderSection, Slot } from './rig';
 import { SideMenu } from './SideMenu';
 import { SkillsPanel } from './SkillsPanel';
+import { FOV } from './stunt';
+import type { Show } from './stunt';
 import { Table } from './Table';
+import { ToyCar } from './ToyCar';
 
 /** How much darker the room behind the business card is than behind anything else, from 0 to 1. */
 const CARD_GLOOM = 0.75;
@@ -39,15 +44,22 @@ export function BriefcasePage() {
   const [resets, setResets] = useState(0);
   const [ready, setReady] = useState(false);
   const mood = useRef<Mood>({ dark: 0, lit: 'folder', hush: 0 });
+  // The toy car's run over the case. Everything but the view is locked until it is over.
+  const [stunt, setStunt] = useState(false);
+  const [carReady, setCarReady] = useState(false);
+  const show = useRef<Show>({ dim: 0, solid: 1, x: 0, y: 0 });
   const backdrop = useRef<HTMLDivElement>(null);
   const setMood = useCallback((now: Mood) => {
     mood.current = now;
     // The canvas draws a few more frames after the page has gone, when the card holder takes over
     if (!backdrop.current) return;
-    backdrop.current.style.opacity = String(Math.max(now.dark, HUSH * now.hush));
+    backdrop.current.style.opacity = String(Math.max(now.dark, HUSH * now.hush, STUNT_GLOOM * show.current.dim));
+    const { dim } = show.current;
+    backdrop.current.dataset.dim = dim > 0 ? String(dim > 0.7) : '';
     // Keeps up with the lights, which go lower around the card
     backdrop.current.style.filter = now.lit === 'card' ? `brightness(${1 - CARD_GLOOM * now.dark})` : '';
   }, []);
+  const onCarReady = useCallback(() => setCarReady(true), []);
   const reducedMotion = useReducedMotion() ?? false;
 
   const go = useCallback((to: State, clip: string, leaving: FolderSection | null = null) => {
@@ -96,8 +108,21 @@ export function BriefcasePage() {
     if (target) head(target);
   }, [target, head]);
 
+  const launch = () => {
+    if (stunt || move || state !== 'open') return;
+    setStunt(true);
+    setHovered(null);
+    // Takes the view to where the whole jump can be seen from
+    setResets((n) => n + 1);
+  };
+  const landed = () => {
+    setStunt(false);
+    // Goes back to the usual view, unless the visitor has chosen their own
+    if (!moved) setResets((n) => n + 1);
+  };
+
   const pick = (what: Pick) => {
-    if (move) return; // clicks are ignored while something is moving
+    if (move || stunt) return; // clicks are ignored while something is moving
     if (what === state) putBack();
     else if (what !== 'case') head(what);
     else if (state === 'shut') begin('open');
@@ -106,6 +131,7 @@ export function BriefcasePage() {
   };
   /** The menu answers at any time. While something is moving, what was chosen comes next. */
   const visit = (slot: Slot) => {
+    if (stunt) return;
     if (move) setTarget(slot === state ? null : slot);
     else pick(slot);
   };
@@ -120,7 +146,7 @@ export function BriefcasePage() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && !atCase) pick('case');
-      if (!atCase || e.metaKey || e.ctrlKey || e.altKey || e.repeat || move) return;
+      if (!atCase || e.metaKey || e.ctrlKey || e.altKey || e.repeat || move || stunt) return;
       const key = e.key.toLowerCase();
       if (key === 'r') setResets((n) => n + 1);
       if (key === (caseOpen ? 'c' : 'o')) pick('case');
@@ -144,10 +170,10 @@ export function BriefcasePage() {
       </header>
       <main className="briefcase-stage">
         <Canvas
-          frameloop={move ? 'always' : 'demand'}
+          frameloop={move || stunt ? 'always' : 'demand'}
           shadows="percentage"
           dpr={[1, 2]}
-          camera={{ fov: 27, near: 0.05, far: 20 }}
+          camera={{ fov: FOV, near: 0.05, far: 20 }}
           onPointerMissed={() => !atCase && pick('case')}
           gl={{ toneMapping: NeutralToneMapping }}
         >
@@ -163,6 +189,7 @@ export function BriefcasePage() {
               peeking={peeking}
               swatch={swatch}
               hoveredSwatch={hoveredSwatch}
+              stunt={stunt}
               resets={resets}
               onMood={setMood}
               onHover={setHovered}
@@ -173,9 +200,13 @@ export function BriefcasePage() {
               onPick={pick}
               onDone={done}
             />
-            <Lights mood={mood} />
+            <Lights mood={mood} show={show} />
             <Ready onReady={setReady} />
           </Suspense>
+          {/* Only once the case is there, which shouldn't have to wait for it */}
+          {ready && !reducedMotion && (
+            <ToyCar running={stunt} show={show} onReady={onCarReady} onDone={landed} />
+          )}
         </Canvas>
         {!ready && <Loading />}
       </main>
@@ -210,6 +241,7 @@ export function BriefcasePage() {
           <SideMenu
             slots={SLOTS}
             shown={caseOpen || !atCase || switching}
+            locked={stunt}
             // As the case shuts, it fades out where it is. As the tag goes back on the shut case, that is along the top.
             across={!atCase || switching || (!caseOpen && last !== null)}
             // What was chosen stays pulled out while what is in its way goes back
@@ -220,8 +252,20 @@ export function BriefcasePage() {
             onVisit={visit}
           />
           {/* Not between putting one thing back and taking out the next */}
+          {state === 'open' && !switching && carReady && !reducedMotion && (
+            <button
+              type="button"
+              className={`briefcase-car-button${stunt ? ' is-locked' : ''}`}
+              aria-label="Launch the car"
+              title="Launch the car"
+              aria-disabled={stunt || move !== null}
+              onClick={launch}
+            >
+              <FontAwesomeIcon icon={faCarSide} />
+            </button>
+          )}
           {atCase && !switching && (
-            <div className="briefcase-buttons">
+            <div className={`briefcase-buttons${stunt ? ' is-locked' : ''}`} inert={stunt}>
               {moved && (
                 <button
                   type="button"

@@ -8,6 +8,9 @@ export interface Mood {
   hush: number;
 }
 
+/** How dark the page behind the scene gets for the toy car, next to how dark it gets around an open folder. */
+export const STUNT_GLOOM = 0.8;
+
 /** The share of the light that goes while the pointer is on something. */
 export const HUSH = 0.5;
 

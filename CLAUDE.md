@@ -149,5 +149,11 @@ not viewport width.
   `src/briefcase/cardDesign.ts` holds its numbers, used by both the live HTML card (`ContactCard.tsx`,
   `cardMotion.ts`, `contactCard.css`) and the matching print on the 3D card (`cardPrint.ts`). It is laid out in the
   artboard's own pixels, so it is the exception to the type tokens above.
+- The toy car that jumps over the open briefcase ("Launch the car") is a fixed script, not a simulation:
+  `src/briefcase/stunt.ts` holds its timings, sizes and `carAt(time)`, and `ToyCar.tsx` draws it. If you change the jump,
+  check that through its roll the car still clears the case's rim (0.096 m) and stays under the top of the card's
+  sleeve (0.236 m). `public/models/toy-car.glb` was converted from
+  Kian's 3D Builds design, in metres with its nose towards +x; its wheels turn as `front_axle` and `rear_axle`.
+  `stunt` in `BriefcasePage.tsx` locks everything but the camera for the run.
 - `concepts/` holds untracked standalone design experiments; it is not part of the
   deployed site.

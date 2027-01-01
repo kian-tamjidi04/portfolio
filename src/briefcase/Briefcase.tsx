@@ -15,6 +15,7 @@ import type { Mood } from './mood';
 import type { Section } from './pages';
 import { OPEN_TAG, SLOTS, isFolder, rig } from './rig';
 import type { FolderSection, Slot } from './rig';
+import { STUNT_TARGET, stuntDistance } from './stunt';
 import { swatchOf } from './swatches';
 import { TagPages } from './TagPages';
 
@@ -135,6 +136,8 @@ interface BriefcaseProps {
   /** The swatch at the top of the fan, and the one that the pointer or the keyboard is on. */
   swatch: number;
   hoveredSwatch: number | null;
+  /** Whether the toy car is on its run. Only the view can be moved until it is over. */
+  stunt: boolean;
   /** Counts up each time that the view should go back to where it started. */
   resets: number;
   onMood: (mood: Mood) => void;
@@ -157,6 +160,7 @@ export function Briefcase({
   peeking,
   swatch,
   hoveredSwatch,
+  stunt,
   resets,
   onMood,
   onHover,
@@ -383,6 +387,8 @@ export function Briefcase({
     const view = `${state} ${size.width}x${size.height}`;
     const resetting = !move && settled.current === view && resetsDone.current !== resets;
     if (!controls.current) return;
+    // The toy car's run always starts from the same view. From there on it is the visitor's to move.
+    if (stunt) controls.current.enabled = !resetting;
     if (!move && !resetting && settled.current === view) {
       if (!controls.current.enabled) return;
       // Moves the camera along with what it looks at, so that the view stops at the edge without turning
@@ -396,7 +402,10 @@ export function Briefcase({
     }
     settled.current = move ? '' : view;
     onMoved(false);
-    if (state === 'shut' || state === 'open' || state === 'card') {
+    if (stunt) {
+      aim.fromArray(STUNT_TARGET);
+      goal.fromArray(SHOTS.open.position).sub(offset.fromArray(SHOTS.open.target)).setLength(stuntDistance(aspect));
+    } else if (state === 'shut' || state === 'open' || state === 'card') {
       const shot = SHOTS[state];
       aim.fromArray(shot.target);
       // The shots are framed for a wide screen, so stand further back on a narrow one
@@ -442,7 +451,7 @@ export function Briefcase({
       goal.multiplyScalar(distanceFor(state === 'skills' ? FAN_SPREAD : SPREAD, camera as PerspectiveCamera, aspect));
     }
     const { target } = controls.current;
-    let amount = (move || resetting) && !reducedMotion ? 1 - Math.exp(-(move ? 4 : 7) * delta) : 1;
+    let amount = (move || resetting) && !reducedMotion ? 1 - Math.exp(-(move ? 4 : stunt ? 11 : 7) * delta) : 1;
     if (move) {
       // Easing alone never quite arrives, and the rest would show as a jolt. This is there just as the clip ends.
       const action = actions[move.clip]!;
@@ -475,6 +484,7 @@ export function Briefcase({
         object={scene}
         onClick={(e: ThreeEvent<MouseEvent>) => {
           e.stopPropagation();
+          if (stunt) return;
           if (e.delta > 4) return; // the end of a drag
           if (state === 'card' && isCard(e.object)) return; // it only answers to hovering
           const strip = state === 'skills' && !move ? swatchOf(e.object) : null;
@@ -485,6 +495,7 @@ export function Briefcase({
         }}
         onPointerMove={(e: ThreeEvent<PointerEvent>) => {
           e.stopPropagation();
+          if (stunt) return;
           const idle = e.buttons || (state === 'card' && isCard(e.object)); // not while dragging
           const pick = idle ? null : under(e.object);
           const strip = state === 'skills' && !move && !idle ? swatchOf(e.object) : null;
@@ -513,7 +524,7 @@ export function Briefcase({
         zoomToCursor
         // What is out is seen from closer up, and the camera shouldn't jump back as it leaves
         minDistance={move || reading || state === 'card' ? 0 : BOUNDS.nearest}
-        maxDistance={BOUNDS.furthest * standBack(aspect)}
+        maxDistance={Math.max(BOUNDS.furthest * standBack(aspect), stuntDistance(aspect) + 0.05)}
         maxPolarAngle={BOUNDS.lowest}
         minAzimuthAngle={-turn}
         maxAzimuthAngle={turn}
